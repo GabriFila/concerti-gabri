@@ -6,7 +6,7 @@
    CSV, colonne in quest'ordine:
      tipo,data,data_concerto,artista,festival,venue,citta,con,voto,
      vicinanza,canzoni_note,costo,regalo,regalato_da,accredito,partenza,
-     commento,tour,apertura_di
+     commento,tour,apertura_di,ospiti
    - `tipo`: concerto | festival
    - `tour` (aggiunta il 2026-11-11, facoltativa come tutte tranne tipo,
      data, artista, venue e citta: i CSV di prima restano validi): il tour
@@ -15,6 +15,9 @@
      restano validi): solo per tipo=concerto, l'artista headliner della
      stessa data e venue di cui il concerto è l'apertura (nello stesso file
      o già salvato)
+   - `ospiti` (aggiunta il 2026-11-30, facoltativa: i CSV di prima restano
+     validi): gli artisti saliti sul palco durante il concerto, separati da
+     `;` come `con`, per ogni riga (anche nei festival)
    - `con`: nomi separati da `;`
    - `canzoni_note`: 1–5 oppure `na`
    - le righe `tipo=festival` con stessi `festival`, `venue` e `data`
@@ -32,7 +35,7 @@ import { entryInput } from "./entry.ts";
 export const COLONNE_CSV = [
   "tipo", "data", "data_concerto", "artista", "festival", "venue", "citta", "con", "voto",
   "vicinanza", "canzoni_note", "costo", "regalo", "regalato_da", "accredito", "partenza", "commento",
-  "tour", "apertura_di",
+  "tour", "apertura_di", "ospiti",
 ] as const;
 export type ColonnaCsv = (typeof COLONNE_CSV)[number];
 
@@ -67,6 +70,7 @@ export const DESCRIZIONE_COLONNE: Record<ColonnaCsv, string> = {
   partenza: "nome di una partenza esistente",
   commento: "ricordo libero della serata",
   tour: "il tour dell'artista di cui faceva parte il concerto, vuoto se fuori tour",
+  ospiti: 'artisti ospiti saliti sul palco durante il concerto, separati da ";"; vuoto se nessuno',
   apertura_di: "solo concerti: se il concerto ha aperto quello di un altro artista la stessa sera, l'artista headliner (stessa data e venue); vuoto altrimenti",
 };
 

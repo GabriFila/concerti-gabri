@@ -13,7 +13,7 @@
      mio archivio non ci sono (stesso giorno e artista, shared/lib/amici.ts),
      tolte quelle che ho scartato. Si calcolano al volo (`proposte`), anche
      per le serate di prima del collegamento. `accettaProposta` aggiunge al
-     mio archivio artista, tour, giorno, venue e città, con me in compagnia
+     mio archivio artista, tour, ospiti, giorno, venue e città, con me in compagnia
      della persona che è l'amico: niente voto, posto, biglietto, partenza,
      commento o foto, che sono di ognuno. Una volta aggiunta, la proposta
      sparisce da sola; le modifiche successive dell'amico non arrivano.
@@ -195,7 +195,7 @@ interface Proposta {
   city: string;
   /** Il nome del festival, se la proposta è un festival (≥2 concerti con me). */
   festival?: string;
-  concerti: { artist: string; tour?: string; date: string; giorno?: string }[];
+  concerti: { artist: string; tour?: string; ospiti?: string[]; date: string; giorno?: string }[];
 }
 
 /**
@@ -230,7 +230,7 @@ async function proposteDi(ctx: QueryCtx | MutationCtx, io: Doc<"profiles">): Pro
           venue: venue.name,
           city: venue.city,
           ...(concerti.length > 1 && e.name ? { festival: e.name } : {}),
-          concerti: concerti.map(c => ({ artist: c.artist, date: c.date, ...(c.tour ? { tour: c.tour } : {}), ...(c.giorno ? { giorno: c.giorno } : {}) })),
+          concerti: concerti.map(c => ({ artist: c.artist, date: c.date, ...(c.tour ? { tour: c.tour } : {}), ...(c.ospiti?.length ? { ospiti: c.ospiti } : {}), ...(c.giorno ? { giorno: c.giorno } : {}) })),
         },
       });
     }
@@ -267,14 +267,14 @@ export const accettaProposta = ownerMutation({
     const input = parseInput(
       entryInput,
       concerti.length === 1
-        ? { kind: "concert", date: concerti[0].date, artist: concerti[0].artist, ...(concerti[0].tour ? { tour: concerti[0].tour } : {}), venue: venue.name, city: venue.city, with: con }
+        ? { kind: "concert", date: concerti[0].date, artist: concerti[0].artist, ...(concerti[0].tour ? { tour: concerti[0].tour } : {}), ...(concerti[0].ospiti?.length ? { ospiti: concerti[0].ospiti } : {}), venue: venue.name, city: venue.city, with: con }
         : {
             kind: "festival",
             name: e.name ?? concerti[0].artist,
             date: e.date,
             venue: venue.name,
             city: venue.city,
-            concerts: concerti.map(c => ({ artist: c.artist, ...(c.tour ? { tour: c.tour } : {}), ...(c.giorno ? { date: c.giorno } : {}), with: con })),
+            concerts: concerti.map(c => ({ artist: c.artist, ...(c.tour ? { tour: c.tour } : {}), ...(c.ospiti?.length ? { ospiti: c.ospiti } : {}), ...(c.giorno ? { date: c.giorno } : {}), with: con })),
           },
     );
     const refs = await caricaRefs(ctx, io._id);

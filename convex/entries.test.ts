@@ -73,6 +73,34 @@ describe("tour", () => {
   });
 });
 
+describe("ospiti", () => {
+  it("si scrivono puliti, si sostituiscono e si tolgono; in un festival stanno nei concerti; la pagina pubblica li vede", async () => {
+    const t = setup();
+    const a = await conProfilo(t, "u-a", "utente-a");
+    await venue(t, "Fabrique", "Milano", 9.25, 45.45);
+    const { id } = await a.as.mutation(api.entries.add, {
+      input: { kind: "concert", artist: "Verdena", ospiti: [" Iosonouncane", "iosonouncane"], date: "01/03/2025", venue: "Fabrique", city: "Milano", with: [] } as never,
+    });
+    const leggi = async () => (await a.as.query(api.entries.list, {})).concerts.find(e => e.id === id) as { ospiti?: string[] };
+    expect((await leggi()).ospiti).toEqual(["Iosonouncane"]);
+    await a.as.mutation(api.entries.update, { input: { id, patch: { ospiti: ["Daniela Pes", "Iosonouncane"] } } as never });
+    expect((await leggi()).ospiti).toEqual(["Daniela Pes", "Iosonouncane"]);
+    await a.as.mutation(api.entries.update, { input: { id, patch: { ospiti: [] } } as never });
+    expect(await leggi()).not.toHaveProperty("ospiti");
+    await a.as.mutation(api.entries.update, { input: { id, patch: { ospiti: ["X"] } } as never });
+    await a.as.mutation(api.entries.update, { input: { id, patch: { ospiti: null } } as never });
+    expect(await leggi()).not.toHaveProperty("ospiti");
+
+    const f = await a.as.mutation(api.entries.add, {
+      input: { kind: "festival", name: "MI AMI", date: "21–24/05/2025", venue: "Fabrique", city: "Milano", concerts: [{ artist: "Rares", ospiti: ["Ospite R"], with: [] }, { artist: "Patagarri", ospiti: [], with: [] }] } as never,
+    });
+    await expect(a.as.mutation(api.entries.update, { input: { id: f.id, patch: { ospiti: ["x"] } } as never })).rejects.toThrow(/concerts/);
+    const pagina = await t.query(api.pages.byHandle, { handle: "utente-a" });
+    const fest = (pagina as { entries: { kind: string; concerts?: { ospiti?: string[] }[] }[] }).entries.find(e => e.kind === "festival");
+    expect(fest?.concerts?.map(c => c.ospiti)).toEqual([["Ospite R"], undefined]);
+  });
+});
+
 describe("bulk_update_concerts (entries.updateMany)", () => {
   async function base() {
     const t = setup();

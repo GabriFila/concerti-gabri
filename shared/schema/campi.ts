@@ -92,6 +92,16 @@ export const nomeTour = z
   .min(1)
   .max(120)
   .describe('Il tour dell\'artista di cui faceva parte il concerto, come in locandina, es. "Loveboat Tour 2025"; vuoto per una data fuori da un tour');
+/** Quanti ospiti al massimo su un concerto. */
+export const MAX_OSPITI = 20;
+export const nomeOspite = z.string().trim().min(1).max(120).describe("Nome di un artista ospite, salito sul palco durante il concerto");
+export const ospiti = z
+  .array(nomeOspite)
+  .max(MAX_OSPITI)
+  .describe(
+    "Gli ospiti del concerto: artisti saliti sul palco durante il set (special guest, duetti), come in locandina o come li ha detti il proprietario. " +
+      "Non l'artista del concerto, non chi apre la serata (per l'apertura c'è aperturaDi), non i compagni",
+  );
 export const nomeFestival = z.string().trim().min(1).max(120).describe('Nome del festival, es. "MI AMI 2026"');
 export const nomeVenue = z.string().trim().min(1).max(120).describe("Nome del locale, teatro, stadio o festival dove si è suonato");
 export const nomeCitta = z.string().trim().min(1).max(80).describe("Città della venue");

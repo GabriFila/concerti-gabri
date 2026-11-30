@@ -265,3 +265,26 @@ describe("tour", () => {
     expect(differenze(MIAMI, applica(MIAMI, r.patch))).toEqual([{ campo: "Concerti", prima: "", dopo: "Calcutta: tour — → Relax tour" }]);
   });
 });
+
+describe("ospiti", () => {
+  it("un concerto nuovo li porta puliti (spazi e doppioni); vuoti non ci sono; in un festival stanno su ogni concerto", () => {
+    expect(nuovo({ ...LUOGO, artist: "Verdena", ospiti: [" Iosonouncane ", "iosonouncane", "Daniela Pes"] }).input).toMatchObject({ ospiti: ["Iosonouncane", "Daniela Pes"] });
+    expect(nuovo({ ...LUOGO, artist: "Verdena", ospiti: [] }).input).not.toHaveProperty("ospiti");
+    const f = nuovo({ ...LUOGO, name: "F", ospiti: ["generale"], concerts: [{ artist: "A", ospiti: ["Ospite A"] }, { artist: "B" }] });
+    expect(f.ignorati).toContain("ospiti");
+    expect((f.input as Extract<typeof f.input, { kind: "festival" }>).concerts.map(c => c.ospiti)).toEqual([["Ospite A"], undefined]);
+  });
+
+  it("una modifica sostituisce l'elenco o lo toglie, con la riga «Ospiti» nelle differenze", () => {
+    const con = { ...VERDENA, ospiti: ["Iosonouncane"] };
+    expect(modifica({ id: "e1", ospiti: ["Iosonouncane", "Daniela Pes"] }, con).patch).toEqual({ ospiti: ["Iosonouncane", "Daniela Pes"] });
+    expect(modifica({ id: "e1", ospiti: [] }, con).patch).toEqual({ ospiti: null });
+    expect(modifica({ id: "e1", remove: ["ospiti"] }, con).patch).toEqual({ ospiti: null });
+    expect(differenze(con, applica(con, { ospiti: null }))).toEqual([{ campo: "Ospiti", prima: "Iosonouncane", dopo: "tolto" }]);
+    // in un festival gli ospiti stanno nei concerti, non sull'evento
+    expect(campiErrati(daProposta(p({ id: "e2", ospiti: ["x"] }), MIAMI))).toEqual(["ospiti"]);
+    const r = modifica({ id: "e2", concerts: [{ artist: "Calcutta", ospiti: ["Gazzelle"] }] }, MIAMI);
+    expect(r.patch.concerts?.[1]).toMatchObject({ artist: "Calcutta", ospiti: ["Gazzelle"] });
+    expect(differenze(MIAMI, applica(MIAMI, r.patch))).toEqual([{ campo: "Concerti", prima: "", dopo: "Calcutta: ospiti — → Gazzelle" }]);
+  });
+});

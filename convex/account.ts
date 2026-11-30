@@ -74,7 +74,7 @@ export function perImport(e: Doc<"entries">, n: Nomi) {
       name: e.name ?? "",
       ...base,
       concerts: (e.concerts ?? []).map(c =>
-        senzaVuoti({ artist: c.artist, tour: c.tour, with: nomi(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote, date: c.date }),
+        senzaVuoti({ artist: c.artist, tour: c.tour, ospiti: c.ospiti, with: nomi(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote, date: c.date }),
       ),
     };
   }
@@ -82,7 +82,7 @@ export function perImport(e: Doc<"entries">, n: Nomi) {
     kind: "concert" as const,
     ...base,
     ...senzaVuoti({
-      artist: e.artist ?? "", tour: e.tour, with: nomi(e.with), voto: e.voto, vicinanza: e.vicinanza, canzoniNote: e.canzoniNote,
+      artist: e.artist ?? "", tour: e.tour, ospiti: e.ospiti, with: nomi(e.with), voto: e.voto, vicinanza: e.vicinanza, canzoniNote: e.canzoniNote,
       // un'apertura: l'artista dell'headliner (import la ricollega per nome e data)
       aperturaDi: e.aperturaDiId ? n.headliner.get(e.aperturaDiId) : undefined,
     }),

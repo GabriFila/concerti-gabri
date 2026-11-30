@@ -993,7 +993,7 @@ restano fuori.
   concerti (dashboard, MCP, Tour manager, import). Le aperture non si
   propongono; di un festival vengono i soli concerti con me: con due o più
   resta festival, con uno diventa un concerto. «Aggiungi»
-  (`amici.accettaProposta`) copia artista, tour, giorno, venue e città (la
+  (`amici.accettaProposta`) copia artista, tour, ospiti, giorno, venue e città (la
   venue per nome, `venueOCrea`), con l'amico in compagnia; niente biglietto,
   regalo, voto, posto, canzoni note, partenza, commento o foto. Poi si apre
   il pannello del concerto nuovo per completarlo. È una scrittura normale
@@ -1025,6 +1025,51 @@ restano fuori.
 - Prove: `convex/amici.test.ts`, `shared/lib/amici.test.ts`, gli input in
   `convex/isolation.test.ts`, `e2e/amici.spec.ts` (due account, schermate in
   `e2e-shots/amici/`).
+
+## Ospiti (Gabri, 2026-11-30)
+
+Ogni concerto può dire i suoi **ospiti**: gli artisti saliti sul palco
+durante il set (special guest, duetti). Facoltativi, mai «da completare».
+
+- **Dove stanno.** Nei fatti del concerto (`ConcertFacts.ospiti`, un
+  elenco di nomi), quindi anche su ogni concerto di un festival, mai
+  sull'evento. Cambio additivo dello schema (`entries.ospiti`,
+  `entries.concerts[].ospiti`): niente migrazione. Al massimo 20 nomi da
+  120 caratteri (`MAX_OSPITI`, `nomeOspite` in `shared/schema/campi.ts`);
+  si salvano puliti (`ospitiPuliti`, `shared/lib/ospiti.ts`: spazi, vuoti
+  e doppioni per `chiaveNome` tolti) e un elenco vuoto non si salva: il
+  campo manca.
+- **Testo, non id.** Gli ospiti non sono persone (niente regola dei
+  soprannomi, niente `people`) né un catalogo di artisti, come `artist` e
+  `tour`. Contro i doppioni il modulo propone gli ospiti già scritti in
+  archivio (`ospitiNoti`). Un ospite è identificato dal nome (`chiaveNome`).
+- **Solo informativi.** Non contano tra gli artisti visti (KPI, «Chi ho
+  visto di più», filtro per artista, timeline): un ospite canta una o due
+  canzoni sul palco di un altro. Chi apre la serata non è un ospite ma
+  un'apertura (DECISIONI «Aperture»).
+- **Scritture.** Negli input l'elenco sostituisce quello di prima: in
+  `update_concert` e nella patch `ospiti: [...]` lo rimpiazza, `null` o `[]`
+  lo toglie; in un festival stanno in `concerts` (sull'evento è un errore).
+  MCP, API, import e Tour manager per nome come gli altri campi; colonna
+  CSV `ospiti` in fondo, nomi separati da `;` come `con` (i CSV di prima
+  restano validi). «Aggiungi» di «Dagli amici» li copia con artista e tour
+  (sono fatti della serata, non di chi c'era).
+- **Tour manager.** La scheda ha la riga «Ospiti» (e il campo in ogni
+  concerto di un festival); `remove` accetta `ospiti`. Il modello li mette
+  solo se li dice il proprietario. Cambiare `propostaConcertoInput` rende
+  scadute le schede in sospeso al deploy (accettato, come per il tour).
+- **Pagina pubblica.** Nell'Archivio, sotto l'artista, «ospiti: …» (anche
+  nella ricerca). Card **«Gli ospiti sul palco»** (`sec-ospiti`,
+  `src/dashboard/OspitiCard.tsx`): ogni ospite una voce, dal più recente,
+  con le serate in cui è salito e sul palco di chi; sparisce, con la voce
+  del TOC, quando nei filtri attivi nessun concerto ha ospiti. Un layout
+  salvato prima la mette in fondo (come ogni sezione nuova).
+- **Oracolo pubblico.** `query_concerts` filtra per ospite (`guest`,
+  sottostringa) e raggruppa (`groupBy: "guest"`); l'elenco dei concerti
+  dice «ospiti: …».
+- Prove: `shared/lib/ospiti.test.ts`, `convex/entries.test.ts` («ospiti»),
+  `shared/schema/proposta.test.ts`, `src/modifica/scheda/bozza.test.ts`,
+  `shared/import.test.ts`, `src/server/oracolo/ospiti.test.ts`.
 
 ## UX di /modifica (corsia ux-modifica, 2026-10-24)
 

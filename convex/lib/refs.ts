@@ -15,6 +15,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { sortKey } from "../../shared/lib/dates.ts";
 import { chiaveNome } from "../../shared/lib/nomi.ts";
+import { ospitiPuliti } from "../../shared/lib/ospiti.ts";
 import type { EntryInput } from "../../shared/schema/entry.ts";
 import { errore } from "./errors.ts";
 import type { AutoreLotto } from "./mancanti.ts";
@@ -222,6 +223,7 @@ export async function campiDaInput(ctx: MutationCtx, refs: Refs, input: EntryInp
       kind: "concert" as const,
       artist: input.artist,
       tour: input.tour,
+      ospiti: ospitiPuliti(input.ospiti),
       with: personeDa(refs, input.with, "with"),
       voto: input.voto,
       vicinanza: input.vicinanza,
@@ -237,6 +239,7 @@ export async function campiDaInput(ctx: MutationCtx, refs: Refs, input: EntryInp
       cid: nuovoCid(),
       artist: c.artist,
       tour: c.tour,
+      ospiti: ospitiPuliti(c.ospiti),
       with: personeDa(refs, c.with, `concerts.${i}.with`),
       voto: c.voto,
       vicinanza: c.vicinanza,
@@ -269,11 +272,12 @@ export function esterno(
     comments: e.comments,
   };
   return e.kind === "festival"
-    ? { ...base, name: e.name, concerts: (e.concerts ?? []).map(c => ({ artist: c.artist, tour: c.tour, with: nomi(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote, date: c.date })) }
+    ? { ...base, name: e.name, concerts: (e.concerts ?? []).map(c => ({ artist: c.artist, tour: c.tour, ospiti: c.ospiti, with: nomi(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote, date: c.date })) }
     : {
         ...base,
         artist: e.artist,
         tour: e.tour,
+        ospiti: e.ospiti,
         with: nomi(e.with),
         voto: e.voto,
         vicinanza: e.vicinanza,

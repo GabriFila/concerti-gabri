@@ -6,7 +6,7 @@
      condivide; poi dice a chi è collegata e la scollega.
    - `ProposteAmici`, in cima a #concerti: le serate che un amico ha con
      me e che nel mio archivio non ci sono. «Aggiungi» le copia (artista,
-     tour, giorno, venue, città, con lui in compagnia) e apre il pannello
+     tour, ospiti, giorno, venue, città, con lui in compagnia) e apre il pannello
      del concerto nuovo per voto, posto, biglietto e partenza; «Scarta»
      le toglie per sempre. Un riquadro teal, separato da «Da completare».
    ────────────────────────────────────────────────────────────── */

@@ -30,6 +30,7 @@
 
 import { sortKey } from "../../../shared/lib/dates.ts";
 import { mancanoDi } from "../../../shared/lib/mancano.ts";
+import { ospitiPuliti, stessiOspiti } from "../../../shared/lib/ospiti.ts";
 import { chiaveNome, sembraIndirizzo, sembraIndirizzoCivico, sembraNomeCompleto, simili, soprannomeSuggerito } from "../../../shared/lib/nomi.ts";
 import { isoInGiorno } from "../../../shared/schema/campi.ts";
 import {
@@ -63,7 +64,7 @@ export interface SetTolto {
 
 /** Le righe della scheda: una per campo (il biglietto comprende prezzo, regalo e accredito). */
 export type CampoScheda =
-  | "artist" | "tour" | "name" | "date" | "venue" | "with" | "voto" | "vicinanza" | "canzoniNote" | "biglietto" | "from" | "comments" | "concerts";
+  | "artist" | "tour" | "name" | "date" | "venue" | "with" | "ospiti" | "voto" | "vicinanza" | "canzoniNote" | "biglietto" | "from" | "comments" | "concerts";
 
 export const ETICHETTE: Record<CampoScheda, string> = {
   artist: "Artista",
@@ -72,6 +73,7 @@ export const ETICHETTE: Record<CampoScheda, string> = {
   date: "Data",
   venue: "Venue",
   with: "Con",
+  ospiti: "Ospiti",
   voto: "Voto",
   vicinanza: "Posizione",
   canzoniNote: "Canzoni note",
@@ -89,6 +91,7 @@ export const CAMPO_DI_DIFFERENZA: Record<string, CampoScheda> = {
   Data: "date",
   Venue: "venue",
   Con: "with",
+  Ospiti: "ospiti",
   Voto: "voto",
   Posizione: "vicinanza",
   "Canzoni note": "canzoniNote",
@@ -134,12 +137,13 @@ export function valoriVuoti(tipo: TipoScheda): Valori;
 export function valoriVuoti(tipo: TipoScheda): Valori {
   const evento = { date: "", venue: "", city: "", cost: undefined, gift: false, giftFrom: "", accredito: false, from: "", comments: "" };
   // la scheda non porta il collegamento a un headliner (propostaConcertoInput è statico): aperturaDi resta vuoto
-  return tipo === "concert" ? { ...evento, artist: "", tour: "", with: [], aperturaDi: "" } : { ...evento, name: "", concerts: [] };
+  return tipo === "concert" ? { ...evento, artist: "", tour: "", ospiti: [], with: [], aperturaDi: "" } : { ...evento, name: "", concerts: [] };
 }
 
 const setDaEsterno = (c: SetEsterno): ValoriSet => ({
   artist: c.artist,
   tour: c.tour ?? "",
+  ospiti: [...(c.ospiti ?? [])],
   with: [...(c.with ?? [])],
   voto: c.voto as ValoriSet["voto"],
   vicinanza: c.vicinanza as ValoriSet["vicinanza"],
@@ -165,6 +169,7 @@ export function valoriDaEsterno(e: EventoEsterno): Valori {
     date: giornoIso(e.date),
     artist: e.artist ?? "",
     tour: e.tour ?? "",
+    ospiti: [...(e.ospiti ?? [])],
     with: [...(e.with ?? [])],
     voto: e.voto as ValoriConcerto["voto"],
     vicinanza: e.vicinanza as ValoriConcerto["vicinanza"],
@@ -193,12 +198,12 @@ export function esternoDaValori(tipo: TipoScheda, v: Valori): EventoEsterno {
       ...evento,
       name: f.name.trim(),
       concerts: f.concerts.map(c =>
-        senzaVuoti({ artist: c.artist.trim(), tour: testo(c.tour), with: unici(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote, date: c.date ? isoInGiorno(c.date) : undefined }),
+        senzaVuoti({ artist: c.artist.trim(), tour: testo(c.tour), ospiti: ospitiPuliti(c.ospiti), with: unici(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote, date: c.date ? isoInGiorno(c.date) : undefined }),
       ),
     };
   }
   const c = v as ValoriConcerto;
-  return senzaVuoti({ kind: "concert" as const, ...evento, artist: c.artist.trim(), tour: testo(c.tour), with: unici(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote });
+  return senzaVuoti({ kind: "concert" as const, ...evento, artist: c.artist.trim(), tour: testo(c.tour), ospiti: ospitiPuliti(c.ospiti), with: unici(c.with), voto: c.voto, vicinanza: c.vicinanza, canzoniNote: c.canzoniNote });
 }
 
 /* ── proposta → bozza ─────────────────────────────────────────── */
@@ -208,10 +213,12 @@ type ConcertoDiProposta = NonNullable<PropostaConcerto["concerts"]>[number];
 const stessoGiorno = (a?: string, b?: string) => !a || !b || isoInGiorno(a) === isoInGiorno(b);
 
 /** I fatti detti di un concerto (singolo o del festival), con `remove` per toglierli. */
-function fatti(s: { tour: string; voto?: number; vicinanza?: number; canzoniNote?: Canzoni }, p: Pick<ConcertoDiProposta, "tour" | "voto" | "vicinanza" | "canzoniNote">, togli: ReadonlySet<string>) {
+function fatti(s: { tour: string; ospiti: string[]; voto?: number; vicinanza?: number; canzoniNote?: Canzoni }, p: Pick<ConcertoDiProposta, "tour" | "ospiti" | "voto" | "vicinanza" | "canzoniNote">, togli: ReadonlySet<string>) {
   const cn = canzoni(p.canzoniNote);
   if (p.tour !== undefined) s.tour = p.tour.trim();
   else if (togli.has("tour")) s.tour = "";
+  if (p.ospiti !== undefined) s.ospiti = ospitiPuliti(p.ospiti) ?? [];
+  else if (togli.has("ospiti")) s.ospiti = [];
   if (p.voto !== undefined) s.voto = p.voto;
   else if (togli.has("voto")) s.voto = undefined;
   if (p.vicinanza !== undefined) s.vicinanza = p.vicinanza;
@@ -221,14 +228,14 @@ function fatti(s: { tour: string; voto?: number; vicinanza?: number; canzoniNote
 }
 
 const setNuovo = (c: ConcertoDiProposta, conGenerale?: string[]): ValoriSet => {
-  const s: ValoriSet = { artist: c.artist.trim(), tour: "", with: unici(c.with ?? conGenerale ?? []), date: c.date ? giornoIso(c.date) : "" };
+  const s: ValoriSet = { artist: c.artist.trim(), tour: "", ospiti: [], with: unici(c.with ?? conGenerale ?? []), date: c.date ? giornoIso(c.date) : "" };
   fatti(s, c, new Set());
   return s;
 };
 
 /** La lineup di una modifica: i concerti della proposta uniti a quelli che ci sono, per artista e giorno (come daProposta). */
 function unisciLineup(sets: ValoriSet[], p: PropostaConcerto, ignorati: string[], tolti: SetTolto[]): ValoriSet[] {
-  const lineup = sets.map(s => ({ s: { ...s, with: [...s.with] }, preso: false }));
+  const lineup = sets.map(s => ({ s: { ...s, with: [...s.with], ospiti: [...s.ospiti] }, preso: false }));
   for (const c of p.concerts ?? []) {
     const k = chiaveNome(c.artist);
     const x = lineup.find(l => !l.preso && chiaveNome(l.s.artist) === k && stessoGiorno(l.s.date, c.date));
@@ -286,11 +293,12 @@ export function valoriDaProposta(p: PropostaConcerto, esistente?: EventoEsterno)
       if (p.voto !== undefined || p.vicinanza !== undefined || p.canzoniNote !== undefined) ignorati.push("Voto generale ignorato: in un festival si vota ogni concerto.");
       if (p.artist !== undefined) ignorati.push("Artista generale ignorato: in un festival ogni concerto ha il suo.");
       if (p.tour !== undefined) ignorati.push("Tour generale ignorato: in un festival ogni concerto ha il suo.");
+      if (p.ospiti !== undefined) ignorati.push("Ospiti generali ignorati: in un festival ogni concerto ha i suoi.");
     } else {
       if (p.concerts !== undefined || p.remove_concerts !== undefined) f.concerts = unisciLineup(f.concerts, p, ignorati, tolti);
-      const soloConcerto = ["artist", "tour", "with", "voto", "vicinanza", "canzoniNote"] as const;
+      const soloConcerto = ["artist", "tour", "ospiti", "with", "voto", "vicinanza", "canzoniNote"] as const;
       if (soloConcerto.some(k => p[k] !== undefined || togli.has(k))) {
-        ignorati.push("In un festival artista, tour, compagni e voti stanno nei singoli concerti: quelli generali non si salvano.");
+        ignorati.push("In un festival artista, tour, ospiti, compagni e voti stanno nei singoli concerti: quelli generali non si salvano.");
       }
     }
   }
@@ -336,6 +344,7 @@ function propostaNuova(tipo: TipoScheda, v: Valori): PropostaConcerto {
         senzaVuoti({
           artist: c.artist.trim(),
           tour: testo(c.tour),
+          ospiti: ospitiPuliti(c.ospiti),
           date: testo(c.date),
           with: c.with.length ? unici(c.with) : undefined,
           voto: c.voto,
@@ -349,6 +358,7 @@ function propostaNuova(tipo: TipoScheda, v: Valori): PropostaConcerto {
   return senzaVuoti({
     artist: testo(c.artist),
     tour: testo(c.tour),
+    ospiti: ospitiPuliti(c.ospiti),
     ...comune,
     with: c.with.length ? unici(c.with) : undefined,
     voto: c.voto,
@@ -374,7 +384,7 @@ function lineupProposta(prima: SetEsterno[], dopo: SetEsterno[]): Pick<PropostaC
   for (const s of dopo) {
     const i = prima.findIndex((x, j) => !presi.has(j) && chiaveNome(x.artist) === chiaveNome(s.artist) && stessoGiorno(x.date, s.date));
     if (i === -1) {
-      concerts.push(senzaVuoti({ artist: s.artist, tour: s.tour, date: s.date, with: s.with.length ? s.with : undefined, voto: s.voto, vicinanza: s.vicinanza, canzoniNote: cnProposta(s.canzoniNote) }));
+      concerts.push(senzaVuoti({ artist: s.artist, tour: s.tour, ospiti: s.ospiti, date: s.date, with: s.with.length ? s.with : undefined, voto: s.voto, vicinanza: s.vicinanza, canzoniNote: cnProposta(s.canzoniNote) }));
       continue;
     }
     presi.add(i);
@@ -386,6 +396,11 @@ function lineupProposta(prima: SetEsterno[], dopo: SetEsterno[]): Pick<PropostaC
       cambia = true;
       if (s.tour) c.tour = s.tour;
       else remove.push("tour");
+    }
+    if (!stessiOspiti(s.ospiti, x.ospiti)) {
+      cambia = true;
+      if (s.ospiti?.length) c.ospiti = [...s.ospiti];
+      else remove.push("ospiti");
     }
     if (!stessiNomi(s.with, x.with ?? [])) {
       cambia = true;
@@ -430,6 +445,10 @@ function propostaModifica(tipo: TipoScheda, v: Valori, id: string, e: EventoEste
     if ((dopo.tour ?? "") !== (e.tour ?? "")) {
       if (dopo.tour) p.tour = dopo.tour;
       else remove.push("tour");
+    }
+    if (!stessiOspiti(dopo.ospiti, e.ospiti)) {
+      if (dopo.ospiti?.length) p.ospiti = [...dopo.ospiti];
+      else remove.push("ospiti");
     }
     if (!stessiNomi(dopo.with, e.with)) {
       if (dopo.with?.length) p.with = [...dopo.with];
@@ -501,7 +520,7 @@ export function validaScheda(b: Bozza): { ok: true; proposta: PropostaConcerto }
 
 /* ── le mosse della scheda ─────────────────────────────────────── */
 
-const setVuoto = (): ValoriSet => ({ artist: "", tour: "", with: [], date: "" });
+const setVuoto = (): ValoriSet => ({ artist: "", tour: "", ospiti: [], with: [], date: "" });
 
 /** Il primo giorno di una data di festival ("30–31/05/2026" → "2026-05-30"), ISO; "" se non si legge. */
 function primoGiornoIso(data: string): string {
@@ -570,7 +589,7 @@ export function tieniSet(b: Bozza, k: number): Pick<Bozza, "valori" | "rimozioni
 export const toglieSet = (b: Bozza, k: number): Pick<Bozza, "rimozioni"> => ({ rimozioni: b.rimozioni?.filter((_, j) => j !== k) });
 
 const CAMPI_FORM: Record<string, string> = {
-  artist: "artist", tour: "tour", name: "name", date: "date", venue: "venue", city: "venue", with: "with", voto: "voto", vicinanza: "vicinanza",
+  artist: "artist", tour: "tour", ospiti: "ospiti", name: "name", date: "date", venue: "venue", city: "venue", with: "with", voto: "voto", vicinanza: "vicinanza",
   canzoniNote: "canzoniNote", cost: "cost", costForgotten: "cost", gift: "gift", giftFrom: "giftFrom", accredito: "accredito",
   from: "from", comments: "comments",
 };
@@ -590,7 +609,7 @@ export function evidenziaDi(b: Bozza): string[] {
       const i = sets.findIndex(s => chiaveNome(s.artist) === chiaveNome(c.artist) && stessoGiorno(s.date, c.date));
       if (i === -1) continue;
       if (!b.id) out.add(`concerts[${i}].artist`);
-      for (const k of ["tour", "with", "voto", "vicinanza", "canzoniNote", "date"] as const) if (c[k] !== undefined) out.add(`concerts[${i}].${k}`);
+      for (const k of ["tour", "ospiti", "with", "voto", "vicinanza", "canzoniNote", "date"] as const) if (c[k] !== undefined) out.add(`concerts[${i}].${k}`);
     }
   }
   return [...out];
@@ -782,12 +801,12 @@ export interface ProblemiScheda {
 }
 
 const ETICHETTE_ERRORE: Record<string, string> = {
-  artist: "Artista", tour: "Tour", name: "Festival", date: "Data", venue: "Venue", city: "Città", with: "Con", voto: "Voto", vicinanza: "Posizione",
+  artist: "Artista", tour: "Tour", ospiti: "Ospiti", name: "Festival", date: "Data", venue: "Venue", city: "Città", with: "Con", voto: "Voto", vicinanza: "Posizione",
   canzoniNote: "Canzoni note", cost: "Prezzo", giftFrom: "Regalato da", from: "Partenza", comments: "Commento", concerts: "Concerti",
   remove_concerts: "Concerti", id: "Scheda", scheda: "Scheda",
 };
 const CAMPO_ERRORE: Record<string, CampoScheda> = {
-  artist: "artist", tour: "tour", name: "name", date: "date", venue: "venue", city: "venue", with: "with", voto: "voto", vicinanza: "vicinanza",
+  artist: "artist", tour: "tour", ospiti: "ospiti", name: "name", date: "date", venue: "venue", city: "venue", with: "with", voto: "voto", vicinanza: "vicinanza",
   canzoniNote: "canzoniNote", cost: "biglietto", gift: "biglietto", giftFrom: "biglietto", accredito: "biglietto", from: "from", comments: "comments",
   concerts: "concerts", remove_concerts: "concerts",
 };

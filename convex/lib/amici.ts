@@ -66,7 +66,7 @@ export async function entriesDi(ctx: Ctx, profileId: Id<"profiles">): Promise<Do
 }
 
 /**
- * I concerti di un evento a cui c'era la persona `personId`: artista, tour,
+ * I concerti di un evento a cui c'era la persona `personId`: artista, tour, ospiti,
  * giorno della serata (`date`) e, in un festival, il giorno proprio del
  * concerto se c'è (`giorno`). Un'apertura non si propone (data e venue sono
  * dell'headliner, che si propone per conto suo): [].
@@ -74,7 +74,7 @@ export async function entriesDi(ctx: Ctx, profileId: Id<"profiles">): Promise<Do
 export function concertiConPersona(e: Doc<"entries">, personId: Id<"people">) {
   if (e.aperturaDiId) return [];
   if (e.concerts) {
-    return e.concerts.filter(c => c.with.includes(personId)).map(c => ({ artist: c.artist, tour: c.tour, date: c.date || e.date, giorno: c.date }));
+    return e.concerts.filter(c => c.with.includes(personId)).map(c => ({ artist: c.artist, tour: c.tour, ospiti: c.ospiti, date: c.date || e.date, giorno: c.date }));
   }
-  return e.artist !== undefined && (e.with ?? []).includes(personId) ? [{ artist: e.artist, tour: e.tour, date: e.date, giorno: undefined }] : [];
+  return e.artist !== undefined && (e.with ?? []).includes(personId) ? [{ artist: e.artist, tour: e.tour, ospiti: e.ospiti, date: e.date, giorno: undefined }] : [];
 }

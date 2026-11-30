@@ -57,6 +57,7 @@ export function agentPrompt(d: DatiPrompt): string {
     `- Canzoni note della scaletta: ${canzoniNoteScale()}; "na" se non me lo ricordo.`,
     '- Costo in euro del biglietto (0 = gratis), "na" se l\'ho pagato ma non ricordo quanto. Regalo e accredito sono sì/no.',
     "- Tour: il nome del tour dell'artista di cui faceva parte la data, come in locandina (es. \"Nome del tour 2025\"); vuoto per una data fuori tour. Se non lo trovi sul biglietto puoi cercarlo, ma se non sei sicuro lascialo vuoto.",
+    "- Ospiti: gli artisti saliti sul palco durante il concerto (special guest, duetti), separati da \";\" nel CSV; solo se li dico io o li trovi certi, mai indovinati. Chi apre la serata non è un ospite.",
     "- Un festival è un solo biglietto con almeno due concerti: prezzo, viaggio e commento stanno sul festival, non sui singoli concerti.",
     "- Chi ha aperto il concerto di un altro artista la stessa sera (opening act) è un'apertura: un concerto suo, con aperturaDi (in CSV la colonna apertura_di) = l'artista dell'headliner, stessa data e venue. Prezzo (spesso 0), voto e compagni restano dell'apertura; viaggio e serata sono dell'headliner. Un festival non ha aperture.",
     `- Partenze del viaggio: ${partenze}. Usa solo questi nomi e mai indirizzi: i km li calcola il sito. Se una partenza non ha ancora l'indirizzo, i km restano in attesa: dimmi di impostarlo da ${modifica}#partenze.`,

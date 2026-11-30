@@ -22,6 +22,7 @@ import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "re
 import type { AnyFieldApi } from "@tanstack/react-form";
 import { api } from "../../../convex/_generated/api";
 import { concertoInput } from "../../../shared/schema/entry.ts";
+import { MAX_OSPITI } from "../../../shared/schema/campi.ts";
 import { Errore, ErroriCampo, Soprannomi, useConvex, useDati, useDescrizione, useOperazione } from "./comuni.tsx";
 import { sembraIndirizzoCivico } from "../../../shared/lib/nomi.ts";
 import { chiaveNome, descrizione } from "./forme.ts";
@@ -181,6 +182,75 @@ export function PersoneScelte({ f, persone, creaSubito = true, frequenti = [], s
   );
 }
 
+/**
+ * Gli ospiti di un concerto (DECISIONI «Ospiti»): artisti saliti sul palco
+ * durante il set, scritti a mano come in locandina. Chip senza scritture
+ * (non sono persone né artisti di un catalogo); i suggerimenti sono gli
+ * ospiti già scritti in archivio, così lo stesso nome non nasce in due modi.
+ */
+export function OspitiScelti({ f, noti, segno }: { f: AnyFieldApi; noti: readonly string[]; segno?: ReactNode }) {
+  const [testo, setTesto] = useState("");
+  const lista = useId();
+  const idEtichetta = useId();
+  const d = useDescrizione(f, true);
+  const valore = (f.state.value as string[]) ?? [];
+  const nome = testo.trim().replace(/\s+/g, " ");
+  const scelti = new Set(valore.map(chiaveNome));
+  const pieno = valore.length >= MAX_OSPITI;
+
+  const aggiungi = () => {
+    if (!nome || pieno) return;
+    const gia = noti.find(n => chiaveNome(n) === chiaveNome(nome));
+    if (!scelti.has(chiaveNome(nome))) f.handleChange([...valore, gia ?? nome]);
+    setTesto("");
+  };
+
+  return (
+    <div className="mod-campo" role="group" aria-labelledby={idEtichetta} data-campo={f.name}>
+      <span className="mod-etichetta" id={idEtichetta}>
+        Ospiti
+        {segno}
+      </span>
+      {valore.length > 0 && (
+        <ul className="mod-chips" aria-label="Ospiti">
+          {valore.map(n => (
+            <li key={n} className="mod-chip">
+              {n}
+              <button type="button" aria-label={`Togli ${n}`} onClick={() => f.handleChange(valore.filter(x => x !== n))}>×</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mod-riga">
+        <input
+          list={lista}
+          value={testo}
+          placeholder="Aggiungi un ospite"
+          aria-label="Aggiungi un ospite"
+          aria-describedby={d.descritto}
+          aria-invalid={d.invalido}
+          maxLength={120}
+          disabled={pieno}
+          onChange={e => setTesto(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              aggiungi();
+            }
+          }}
+        />
+        <button type="button" className="mod-btn" disabled={!nome || pieno} onClick={aggiungi}>Aggiungi</button>
+      </div>
+      <datalist id={lista}>
+        {noti.filter(n => !scelti.has(chiaveNome(n))).map(n => <option key={n} value={n} />)}
+      </datalist>
+      <span id={d.idAiuto} className="mod-hint">
+        Facoltativo: chi è salito sul palco durante il concerto (special guest, duetti). Chi ha aperto la serata è un'apertura, non un ospite.
+      </span>
+      <ErroriCampo f={f} id={d.idErrore} />
+    </div>
+  );
+}
 
 type Candidato = { ref: string; name: string; city: string; label: string };
 

@@ -16,7 +16,7 @@ const csv = (...righe: string[]) => [INTESTAZIONE, ...righe].join("\n");
 
 const ENTRIES: EntryInput[] = [
   entryInput.parse({
-    kind: "concert", date: "2026-07-24", artist: "Caparezza", tour: "Orbit Orbit Tour 2026", venue: "Arena del Mare", city: "Genova", with: ["Cami <3", "Lu"],
+    kind: "concert", date: "2026-07-24", artist: "Caparezza", tour: "Orbit Orbit Tour 2026", ospiti: ["Max Gazzè", "Diodato"], venue: "Arena del Mare", city: "Genova", with: ["Cami <3", "Lu"],
     voto: 5, vicinanza: 6, canzoniNote: "na", cost: 60.99, from: "Genova", comments: 'Serata "pazzesca", con virgole; e punti e virgola',
   }),
   entryInput.parse({
@@ -48,6 +48,28 @@ describe("colonna tour", () => {
   });
 });
 
+describe("colonna ospiti", () => {
+  it("un CSV senza la colonna ospiti (di prima del 2026-11-30) si importa ancora", () => {
+    const vecchie = COLONNE_CSV.filter(c => c !== "ospiti");
+    const testo = [vecchie.join(","), vecchie.map(c => ({ tipo: "concerto", data: "2025-03-01", artista: "Verdena", venue: "Alcatraz", citta: "Milano" })[c as "tipo"] ?? "").join(",")].join("\n");
+    const a = analizzaCsv(testo);
+    expect(a.errori).toEqual([]);
+    expect(a.voci[0].entry).not.toHaveProperty("ospiti");
+  });
+
+  it("nomi separati da ; su ogni concerto, anche dentro un festival", () => {
+    const a = analizzaCsv(csv(
+      riga({ tipo: "concerto", data: "2025-03-01", artista: "Verdena", venue: "Alcatraz", citta: "Milano", ospiti: " Iosonouncane ; Daniela Pes ;" }),
+      riga({ tipo: "festival", festival: "F", data: "2025-06-01", artista: "A", venue: "V", citta: "C", ospiti: "Ospite A" }),
+      riga({ tipo: "festival", festival: "F", data: "2025-06-01", artista: "B", venue: "V", citta: "C" }),
+    ));
+    expect(a.errori).toEqual([]);
+    expect(a.voci[0].entry).toMatchObject({ ospiti: ["Iosonouncane", "Daniela Pes"] });
+    const f = a.voci[1].entry as Extract<EntryInput, { kind: "festival" }>;
+    expect(f.concerts.map(c => c.ospiti)).toEqual([["Ospite A"], undefined]);
+  });
+});
+
 describe("colonna apertura_di", () => {
   it("un CSV di prima (senza tour né apertura_di) si importa ancora, senza aperture", () => {
     const vecchie = COLONNE_CSV.filter(c => c !== "tour" && c !== "apertura_di");
@@ -72,7 +94,8 @@ describe("colonna apertura_di", () => {
   it("l'export la scrive in fondo e il reimport la ritrova", () => {
     const apre = entryInput.parse({ kind: "concert", date: "17/06/2026", artist: "Temper City", venue: "Fiera Milano Live", city: "Rho", cost: 0, aperturaDi: "Lewis Capaldi" });
     const testo = versoCsv([apre]);
-    expect(testo.split("\n")[1].endsWith(",Lewis Capaldi")).toBe(true);
+    // apertura_di è la penultima colonna: dopo viene ospiti (vuota)
+    expect(testo.split("\n")[1].endsWith(",Lewis Capaldi,")).toBe(true);
     expect(analizzaCsv(testo).voci.map(v => v.entry)).toEqual([apre]);
   });
 });

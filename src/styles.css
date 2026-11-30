@@ -1143,6 +1143,7 @@
   .touritem:last-child{border-bottom:none;padding-bottom:0}
   .touritem .t-artist{font-size:.88rem;color:var(--muted)}
   .touritem .t-data{margin-top:4px}
+  .touritem .t-sul{color:var(--text)}
   .commenttext{margin:7px 0 0;color:var(--muted);font-size:.92rem;line-height:1.6;white-space:pre-line}
   /* ── "Le mie foto": una striscia di miniature per serata, poi il visore ── */
   .fotolist{margin-top:4px}

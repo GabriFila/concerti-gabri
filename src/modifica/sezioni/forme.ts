@@ -21,6 +21,7 @@ import type { z } from "zod";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../../convex/_generated/api";
 import { isPlanned, isoKey, sortKey } from "../../../shared/lib/dates.ts";
+import { ospitiPuliti } from "../../../shared/lib/ospiti.ts";
 import { SECTIONS, type SectionId } from "../../../shared/sections.ts";
 
 /* ── validazione dallo schema ─────────────────────────────────── */
@@ -143,6 +144,8 @@ interface ValoriFatti {
   artist: string;
   /** "" = nessun tour. */
   tour: string;
+  /** Gli artisti saliti sul palco; [] = nessuno. */
+  ospiti: string[];
   with: string[];
   voto?: Voto;
   vicinanza?: Vicinanza;
@@ -162,7 +165,7 @@ export interface ValoriFestival extends ValoriEvento {
   concerts: ValoriSet[];
 }
 
-const setVuoto = (): ValoriSet => ({ artist: "", tour: "", with: [], date: "" });
+const setVuoto = (): ValoriSet => ({ artist: "", tour: "", ospiti: [], with: [], date: "" });
 
 function valoriEvento(e?: EventoUi): ValoriEvento {
   return {
@@ -178,9 +181,10 @@ function valoriEvento(e?: EventoUi): ValoriEvento {
   };
 }
 
-const fatti = (c?: { artist?: string; tour?: string; with?: string[]; voto?: number; vicinanza?: number; canzoniNote?: number | string }): ValoriFatti => ({
+const fatti = (c?: { artist?: string; tour?: string; ospiti?: string[]; with?: string[]; voto?: number; vicinanza?: number; canzoniNote?: number | string }): ValoriFatti => ({
   artist: c?.artist ?? "",
   tour: c?.tour ?? "",
+  ospiti: [...(c?.ospiti ?? [])],
   with: [...(c?.with ?? [])],
   voto: c?.voto as Voto | undefined,
   vicinanza: c?.vicinanza as Vicinanza | undefined,
@@ -210,6 +214,7 @@ function fattiInput(v: ValoriFatti) {
   return {
     artist: v.artist,
     ...(v.tour.trim() ? { tour: v.tour.trim() } : {}),
+    ...(ospitiPuliti(v.ospiti) ? { ospiti: ospitiPuliti(v.ospiti) } : {}),
     with: v.with,
     ...(v.voto !== undefined ? { voto: v.voto } : {}),
     ...(v.vicinanza !== undefined ? { vicinanza: v.vicinanza } : {}),
@@ -269,6 +274,7 @@ export const patchConcerto = (v: ValoriConcerto) => ({
   ...patchEvento(v),
   artist: v.artist,
   tour: v.tour.trim() ? v.tour.trim() : null,
+  ospiti: ospitiPuliti(v.ospiti) ?? null,
   with: v.with,
   voto: v.voto ?? null,
   vicinanza: v.vicinanza ?? null,
@@ -318,6 +324,7 @@ const ETICHETTE: Record<string, string> = {
   name: "Nome del festival",
   artist: "Artista",
   tour: "Tour",
+  ospiti: "Ospiti",
   date: "Data",
   aperturaDi: "Apertura di",
   venue: "Venue",
@@ -398,9 +405,9 @@ export function valoriDuplicati(e: EventoUi): ValoriConcerto | ValoriFestival {
  * diventano il primo concerto del festival.
  */
 export function daConcertoAFestival(v: ValoriConcerto): ValoriFestival {
-  const { artist, tour, with: con, voto, vicinanza, canzoniNote, date, aperturaDi: _apertura, ...evento } = v;
+  const { artist, tour, ospiti, with: con, voto, vicinanza, canzoniNote, date, aperturaDi: _apertura, ...evento } = v;
   void _apertura; // un festival non è un'apertura
-  return { ...evento, date: daIso(date), name: "", concerts: [{ artist, tour, with: [...con], voto, vicinanza, canzoniNote, date: "" }, setVuoto()] };
+  return { ...evento, date: daIso(date), name: "", concerts: [{ artist, tour, ospiti: [...ospiti], with: [...con], voto, vicinanza, canzoniNote, date: "" }, setVuoto()] };
 }
 
 /** Da festival a concerto: il primo concerto del festival diventa il concerto (gli altri si perdono). */
@@ -413,6 +420,7 @@ export function daFestivalAConcerto(v: ValoriFestival): ValoriConcerto {
     date: inIso(date) || primo.date,
     artist: primo.artist,
     tour: primo.tour,
+    ospiti: [...primo.ospiti],
     with: [...primo.with],
     voto: primo.voto,
     vicinanza: primo.vicinanza,
@@ -484,6 +492,26 @@ export function tourDiArtista(eventi: EventoUi[], artista: string): string[] {
   return out;
 }
 
+/**
+ * Gli ospiti già scritti in archivio (anche nei concerti dei festival), dal
+ * più recente e senza doppioni: i suggerimenti del campo «Ospiti», così lo
+ * stesso artista non nasce scritto in due modi.
+ */
+export function ospitiNoti(eventi: EventoUi[]): string[] {
+  const out: string[] = [];
+  const visti = new Set<string>();
+  for (const e of ordinaEventi(eventi)) {
+    const concerti: { ospiti?: string[] }[] = eFestival(e) ? e.concerts : [e];
+    for (const o of concerti.flatMap(c => c.ospiti ?? [])) {
+      const k = chiaveNome(o);
+      if (!k || visti.has(k)) continue;
+      visti.add(k);
+      out.push(o);
+    }
+  }
+  return out;
+}
+
 /** La partenza dell'ultimo concerto che ne ha una (per «Come l'ultimo: …»), o null. */
 export function ultimaPartenza(eventi: EventoUi[]): string | null {
   return ordinaEventi(eventi).find(e => !!e.from)?.from ?? null;
@@ -495,12 +523,12 @@ export function ultimaPartenza(eventi: EventoUi[]): string | null {
 export const ordinaEventi = (eventi: EventoUi[]): EventoUi[] =>
   eventi.map((e, i) => ({ e, i, k: sortKey(e) })).sort((a, b) => b.k - a.k || b.i - a.i).map(x => x.e);
 
-/** Ricerca libera: artista, tour, festival, venue, città, compagni (senza maiuscole). */
+/** Ricerca libera: artista, tour, ospiti, festival, venue, città, compagni (senza maiuscole). */
 export function cercaEventi(eventi: EventoUi[], testo: string): EventoUi[] {
   const q = testo.trim().toLowerCase();
   if (!q) return eventi;
   return eventi.filter(e => {
-    const parti = [e.venue, e.city, e.date, titoloDi(e), ...(eFestival(e) ? e.concerts.flatMap(c => [c.artist, c.tour ?? "", ...c.with]) : [e.tour ?? "", ...(e.with ?? [])])];
+    const parti = [e.venue, e.city, e.date, titoloDi(e), ...(eFestival(e) ? e.concerts.flatMap(c => [c.artist, c.tour ?? "", ...(c.ospiti ?? []), ...c.with]) : [e.tour ?? "", ...(e.ospiti ?? []), ...(e.with ?? [])])];
     return parti.some(p => (p ?? "").toLowerCase().includes(q));
   });
 }

@@ -45,10 +45,12 @@ const SCALE = `Scale (più alto = meglio): voto 1–5; vicinanza ${vicinanzaScal
 /* Le regole di scrittura dei concerti per gli agenti MCP (ex skill add-concert-data). */
 const REGOLE_CONCERTO =
   "Concerto futuro: niente voto, vicinanza né canzoni note, si aggiungono dopo la serata. " +
-  "Non inventare mai voto, vicinanza, canzoni note, prezzo o tour: lascia fuori quello che l'utente non ha detto. " +
+  "Non inventare mai voto, vicinanza, canzoni note, prezzo, tour o ospiti: lascia fuori quello che l'utente non ha detto. " +
   "cost è il totale pagato, commissioni comprese. " +
   "comments solo con le parole dell'utente, mai scritto da te; è dell'evento, quindi in un festival va sul festival e non su un concerto. " +
   "Per tour riusa la grafia già scritta su un altro concerto dello stesso artista (list_concerts con artista). " +
+  "ospiti sono gli artisti saliti sul palco durante il set (special guest, duetti), per concerto (in un festival su ogni concerto): non contano tra gli artisti visti; " +
+  "in update_concert l'elenco sostituisce quello di prima (null lo toglie). Chi apre la serata non è un ospite ma un'apertura. " +
   "Chi apre il concerto di un altro artista la stessa sera (opening act, supporto) è un'apertura: aggiungilo come concerto con aperturaDi = l'artista dell'headliner, " +
   "già salvato con la stessa data e venue, invece di un concerto indipendente; data, venue e partenza sono quelle dell'headliner (niente km suoi, la serata conta una volta), " +
   "mentre prezzo (spesso 0, incluso nel biglietto), voto, compagni, vicinanza e canzoni note restano dell'apertura. Un festival non ha aperture: chi suona lì va nei suoi concerti.";

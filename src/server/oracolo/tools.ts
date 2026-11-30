@@ -21,7 +21,7 @@ export function queryConcertsDef(vocab: ChatVocab) {
       "so counts are per concert while costs are per ticket/event. An OPENING ACT (apertura) is a concert with its own ticket that opened for a headliner the same evening: " +
       "it counts as a concert and an artist seen, but venue visits and trips are per evening (eveningCount). Only this page's data, never addresses. Returns, for the concerts matching the filters (combined with AND): " +
       "exact count, attended/planned split, distinct event/ticket count, total and average ticket cost, average rating, average canzoni note, optional breakdown by " +
-      "person/artist/tour/year/city/venue/vicinanza/canzoniNote, and the full matching list in chronological order. " +
+      "person/artist/tour/guest/year/city/venue/vicinanza/canzoniNote, and the full matching list in chronological order. " +
       "Call it (possibly more than once) before answering ANY question about the data.",
     inputSchema: queryInputSchema(vocab),
     outputSchema: z.object({

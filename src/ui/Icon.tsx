@@ -13,6 +13,7 @@ const PATHS: Record<string, React.ReactNode> = {
   // card titles
   calendar:<><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></>,
   trophy:<><path d="M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M9 16h6M12 13v3M9 20h6"/></>,
+  ospiti:<><rect x="5" y="3" width="6" height="10" rx="3"/><path d="M2.5 10a5.5 5.5 0 0 0 11 0M8 15.5V20M5.5 20h5M18 4v6M15 7h6"/></>,
   route:<><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/></>,
   map:<><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></>,
   chart:<><path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></>,

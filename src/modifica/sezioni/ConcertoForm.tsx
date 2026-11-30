@@ -5,10 +5,10 @@
    - «La serata»: artista, tour, data (con «in programma»), «Apertura
      di…» (facoltativo, mai «da completare»: i concerti singoli della
      stessa data; con un headliner data, venue e partenza diventano le sue,
-     in sola lettura), venue, con chi; per un festival nome, data (anche più giorni) e venue, poi
+     in sola lettura), venue, con chi, ospiti; per un festival nome, data (anche più giorni) e venue, poi
      «Concerti del festival»: le schede dei suoi concerti, ognuna con
-     artista, tour, giorno, compagni e voti. Il tour propone quelli già
-     scritti per lo stesso artista;
+     artista, tour, giorno, compagni, ospiti e voti. Il tour propone quelli già
+     scritti per lo stesso artista, gli ospiti quelli già in archivio;
    - «Biglietto»: prima com'è andata col biglietto (non ricordo il prezzo,
      ricordo il prezzo, accredito, regalato), poi il prezzo o chi l'ha
      regalato;
@@ -44,7 +44,7 @@ import { concertoInput, festivalInput } from "../../../shared/schema/entry.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { CampoSegmenti } from "../ui/campi.tsx";
 import type { IdVista, Parametri } from "../vista.ts";
-import { CampoCosto, PersoneScelte, VenueScelta, type useNomi } from "./campiConcerto.tsx";
+import { CampoCosto, OspitiScelti, PersoneScelte, VenueScelta, type useNomi } from "./campiConcerto.tsx";
 import { CampoTesto, Errore, ErroriCampo, useConvex, useDescrizione, useOperazione, type ErroreUi } from "./comuni.tsx";
 import {
   chiaveNome, compagniFrequenti, descrizione, etichettaCampo, nuovoSet, type ConcertoUi, type EventoUi, type ValoriConcerto, type ValoriFestival, type ValoriSet,
@@ -75,6 +75,8 @@ export interface ContestoModulo {
   recenti: { venue: string; city: string }[];
   /** I tour già scritti per un artista (i suggerimenti del campo «Tour»). */
   tourDi: (artista: string) => string[];
+  /** Gli ospiti già scritti in archivio (i suggerimenti del campo «Ospiti»). */
+  ospitiNoti: string[];
   /** I possibili headliner in una data ISO (le proposte di «Apertura di…»). */
   headlinerDi: (dataIso: string) => ConcertoUi[];
   /** Le aperture collegate a questo concerto (un headliner non può essere a sua volta un'apertura). */
@@ -311,6 +313,17 @@ function CampoTour({ f, artista }: { f: AnyFieldApi; artista: string }) {
   );
 }
 
+/** Gli ospiti (facoltativi), con quelli già scritti in archivio. */
+function CampoOspiti({ f }: { f: AnyFieldApi }) {
+  const m = useModulo();
+  return (
+    <>
+      <OspitiScelti f={f} noti={m.ospitiNoti} segno={<Segno campo={f.name} />} />
+      <ErroreDelServer campo={f.name} />
+    </>
+  );
+}
+
 /* ── le parti del concerto ────────────────────────────────────── */
 
 function SerataConcerto() {
@@ -340,6 +353,7 @@ function SerataConcerto() {
       <form.Field name="aperturaDi">{(f: AnyFieldApi) => <CampoAperturaDi f={f} />}</form.Field>
       <CampoVenue />
       <form.Field name="with">{(f: AnyFieldApi) => <CampoCompagni f={f} />}</form.Field>
+      <form.Field name="ospiti">{(f: AnyFieldApi) => <CampoOspiti f={f} />}</form.Field>
     </Parte>
   );
 }
@@ -435,6 +449,7 @@ function SetFestival({ f, i }: { f: AnyFieldApi; i: number }) {
         </div>
         <form.Field name={`concerts[${i}].tour`}>{(c: AnyFieldApi) => <CampoTour f={c} artista={s.artist} />}</form.Field>
         <form.Field name={`concerts[${i}].with`}>{(c: AnyFieldApi) => <CampoCompagni f={c} />}</form.Field>
+        <form.Field name={`concerts[${i}].ospiti`}>{(c: AnyFieldApi) => <CampoOspiti f={c} />}</form.Field>
         <Mancano campi={mancano} />
         <Voti prefisso={`concerts[${i}].`} />
       </div>

@@ -55,7 +55,7 @@ export const serveConferma = (righe: number) => righe > CONFIRM_IMPORT_ROWS;
 const COLONNA_DI: Record<string, ColonnaCsv> = {
   kind: "tipo", date: "data", artist: "artista", tour: "tour", name: "festival", venue: "venue", city: "citta", with: "con",
   voto: "voto", vicinanza: "vicinanza", canzoniNote: "canzoni_note", cost: "costo", gift: "regalo",
-  giftFrom: "regalato_da", accredito: "accredito", from: "partenza", comments: "commento", aperturaDi: "apertura_di",
+  giftFrom: "regalato_da", accredito: "accredito", from: "partenza", comments: "commento", aperturaDi: "apertura_di", ospiti: "ospiti",
 };
 
 const SI = new Set(["si", "sì", "s", "x", "true", "1", "yes", "y"]);
@@ -78,6 +78,7 @@ const CONVERTI: Partial<Record<ColonnaCsv, (s: string) => Valore>> = {
   regalo: s => (SI.has(s.toLowerCase()) ? ok(true) : NO.has(s.toLowerCase()) ? ok(undefined) : ko("si oppure vuoto")),
   accredito: s => (SI.has(s.toLowerCase()) ? ok(true) : NO.has(s.toLowerCase()) ? ok(undefined) : ko("si oppure vuoto")),
   con: s => ok(s.split(SEPARATORE_CON).map(x => x.trim()).filter(Boolean)),
+  ospiti: s => ok(s.split(SEPARATORE_CON).map(x => x.trim()).filter(Boolean)),
 };
 
 interface RigaLetta {
@@ -211,6 +212,7 @@ function concertoDaRiga(r: RigaLetta, colonne: readonly ColonnaCsv[], errori: Er
     city: valori.citta,
     artist: valori.artista,
     tour: valori.tour,
+    ospiti: valori.ospiti,
     with: valori.con ?? [],
     voto: valori.voto,
     vicinanza: valori.vicinanza,
@@ -270,6 +272,7 @@ function festivalDaGruppo(gruppo: RigaLetta[], colonne: readonly ColonnaCsv[], e
       def({
         artist: valori.artista,
         tour: valori.tour,
+        ospiti: valori.ospiti,
         with: valori.con ?? [],
         voto: valori.voto,
         vicinanza: valori.vicinanza,
@@ -336,8 +339,8 @@ export function versoCsv(entries: EntryInput[]): string {
       data: e.date, venue: e.venue, citta: e.city, costo: testoCosto(e.cost), regalo: si(e.gift),
       regalato_da: e.giftFrom ?? "", accredito: si(e.accredito), partenza: e.from ?? "", commento: e.comments ?? "",
     };
-    const fatti = (c: { artist: string; tour?: string; with: string[]; voto?: number; vicinanza?: number; canzoniNote?: number | "na" }) => ({
-      artista: c.artist, tour: c.tour ?? "", con: c.with.join(SEPARATORE_CON), voto: c.voto === undefined ? "" : String(c.voto),
+    const fatti = (c: { artist: string; tour?: string; ospiti?: string[]; with: string[]; voto?: number; vicinanza?: number; canzoniNote?: number | "na" }) => ({
+      artista: c.artist, tour: c.tour ?? "", ospiti: (c.ospiti ?? []).join(SEPARATORE_CON), con: c.with.join(SEPARATORE_CON), voto: c.voto === undefined ? "" : String(c.voto),
       vicinanza: c.vicinanza === undefined ? "" : String(c.vicinanza), canzoni_note: c.canzoniNote === undefined ? "" : String(c.canzoniNote),
     });
     if (e.kind === "concert") righe.push({ tipo: "concerto", data_concerto: "", festival: "", ...evento, ...fatti(e), apertura_di: e.aperturaDi ?? "" });

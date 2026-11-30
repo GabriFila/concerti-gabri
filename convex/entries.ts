@@ -22,6 +22,7 @@ import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { isPlanned, todayKey } from "../shared/lib/dates.ts";
 import { mancanoDi, type EventoPerMancano } from "../shared/lib/mancano.ts";
+import { ospitiPuliti } from "../shared/lib/ospiti.ts";
 import { nessunInput } from "../shared/schema/campi.ts";
 import {
   cancellaConcertoInput, elencaConcertiInput, entryInput, leggiConcertoInput, modificaConcertiInput, modificaConcertoInput,
@@ -108,13 +109,18 @@ async function modificaEntry(ctx: MutationCtx, owner: Owner, e: Doc<"entries">, 
     if (patch.name !== undefined || patch.concerts !== undefined) throw errore("input_non_valido", "name e concerts valgono solo per i festival", { campo: "patch" });
     togli("artist", patch.artist);
     togli("tour", patch.tour);
+    if (patch.ospiti !== undefined) {
+      const o = ospitiPuliti(patch.ospiti);
+      if (o) next.ospiti = o;
+      else delete next.ospiti;
+    }
     if (patch.with !== undefined) next.with = personeDa(refs, patch.with, "patch.with");
     togli("voto", patch.voto);
     togli("vicinanza", patch.vicinanza);
     togli("canzoniNote", patch.canzoniNote);
   } else {
-    if (patch.artist !== undefined || patch.tour !== undefined || patch.with !== undefined || patch.voto !== undefined || patch.vicinanza !== undefined || patch.canzoniNote !== undefined) {
-      throw errore("input_non_valido", "in un festival artista, tour, compagni e voti stanno in concerts", { campo: "patch" });
+    if (patch.artist !== undefined || patch.tour !== undefined || patch.ospiti !== undefined || patch.with !== undefined || patch.voto !== undefined || patch.vicinanza !== undefined || patch.canzoniNote !== undefined) {
+      throw errore("input_non_valido", "in un festival artista, tour, ospiti, compagni e voti stanno in concerts", { campo: "patch" });
     }
     togli("name", patch.name);
     if (patch.concerts !== undefined) {
@@ -122,6 +128,7 @@ async function modificaEntry(ctx: MutationCtx, owner: Owner, e: Doc<"entries">, 
         cid: e.concerts?.[i]?.cid ?? nuovoCid(),
         artist: c.artist,
         ...(c.tour !== undefined ? { tour: c.tour } : {}),
+        ...(ospitiPuliti(c.ospiti) ? { ospiti: ospitiPuliti(c.ospiti) } : {}),
         with: personeDa(refs, c.with, `patch.concerts.${i}.with`),
         ...(c.voto !== undefined ? { voto: c.voto } : {}),
         ...(c.vicinanza !== undefined ? { vicinanza: c.vicinanza } : {}),

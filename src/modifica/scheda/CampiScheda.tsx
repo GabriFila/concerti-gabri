@@ -16,7 +16,7 @@
      «Mostra gli altri campi» apre le altre, e cambiarne una la aggiunge.
    - La lineup di un festival: una riga compatta per concerto («1 ·
      Verdena · sab 30 · con Lu · ★★★★★»), che si apre nel suo editor
-     (artista, tour, giorno, con, voto, posizione, canzoni note); «Aggiungi un
+     (artista, tour, giorno, con, ospiti, voto, posizione, canzoni note); «Aggiungi un
      concerto»; ↑ ↓ per riordinare (solo schede nuove) e × per togliere
      (spento a due concerti). In una modifica sopra la lineup ci sono le
      sue differenze («+ Afterhours», «− Calcutta», «Verdena: voto …»).
@@ -27,6 +27,7 @@ import { CN_LABELS, CN_ORDER, VIC_LABELS, VIC_ORDER } from "../../../shared/mode
 import { isPlanned } from "../../../shared/lib/dates.ts";
 import { chiaveNome, sembraIndirizzo, simili } from "../../../shared/lib/nomi.ts";
 import { fmtBiglietto } from "../../../shared/schema/proposta.ts";
+import { MAX_OSPITI } from "../../../shared/schema/campi.ts";
 import { VenueScelta } from "../sezioni/campiConcerto.tsx";
 import { componendo } from "../../chat/parti.tsx";
 import { Soprannomi } from "../sezioni/comuni.tsx";
@@ -92,7 +93,7 @@ export function focusSet(id: string, i: number) {
 export function righeDi(tipo: VoceScheda["tipo"]): CampoScheda[] {
   return tipo === "festival"
     ? ["name", "date", "venue", "concerts", "biglietto", "from", "comments"]
-    : ["artist", "tour", "date", "venue", "with", "voto", "vicinanza", "canzoniNote", "biglietto", "from", "comments"];
+    : ["artist", "tour", "date", "venue", "with", "ospiti", "voto", "vicinanza", "canzoniNote", "biglietto", "from", "comments"];
 }
 
 /** Il valore mostrato in una riga; null = vuoto («+ aggiungi»). */
@@ -104,6 +105,8 @@ function valoreDi(campo: CampoScheda, voce: VoceScheda, nomi: NomiScheda): React
       return c.artist.trim() || null;
     case "tour":
       return c.tour.trim() || null;
+    case "ospiti":
+      return c.ospiti.length ? c.ospiti.join(", ") : null;
     case "name":
       return (v as ValoriFestival).name.trim() || null;
     case "date":
@@ -268,7 +271,7 @@ function RigaPersone({ id, voce, nomi, sola, diff, muta }: {
 function useAvanti(id: string, voce: VoceScheda, nomi: NomiScheda, campo: CampoScheda) {
   return () => {
     const righe = righeDi(voce.tipo);
-    const dopo = righe.slice(righe.indexOf(campo) + 1).find(c => c !== "concerts" && c !== "tour" && valoreDi(c, voce, nomi) === null);
+    const dopo = righe.slice(righe.indexOf(campo) + 1).find(c => c !== "concerts" && c !== "tour" && c !== "ospiti" && valoreDi(c, voce, nomi) === null);
     if (dopo) apriEditor(id, dopo);
     else {
       apriEditor(id, null);
@@ -450,6 +453,66 @@ function AggiungiCompagni({ con, nomi, onAggiungi, etichetta = "Aggiungi un comp
       <Soprannomi />
     </>
   );
+}
+
+/**
+ * Gli ospiti (artisti saliti sul palco): chip da togliere e un nome da
+ * aggiungere. Non sono persone: niente «nuova», niente soprannomi.
+ */
+function ListaOspiti({ ospiti, onCambia, etichetta = "Aggiungi un ospite", autoFocus = true }: {
+  ospiti: string[];
+  onCambia: (ospiti: string[]) => void;
+  etichetta?: string;
+  autoFocus?: boolean;
+}) {
+  const [testo, setTesto] = useState("");
+  const nome = testo.trim().replace(/\s+/g, " ");
+  const scelti = new Set(ospiti.map(chiaveNome));
+  const pieno = ospiti.length >= MAX_OSPITI;
+  const aggiungi = () => {
+    if (!nome || pieno) return;
+    if (!scelti.has(chiaveNome(nome))) onCambia([...ospiti, nome]);
+    setTesto("");
+  };
+  return (
+    <>
+      {ospiti.length > 0 && (
+        <ul className="scheda-chips" aria-label="Ospiti">
+          {ospiti.map(n => (
+            <li key={n} className="scheda-chip">
+              {n}
+              <button type="button" aria-label={`Togli ${n}`} onClick={e => togliChip(e, () => onCambia(ospiti.filter(x => x !== n)))}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mod-riga">
+        <input
+          className="scheda-input"
+          autoFocus={autoFocus}
+          value={testo}
+          maxLength={120}
+          disabled={pieno}
+          placeholder="Chi è salito sul palco (facoltativo)"
+          aria-label={etichetta}
+          onChange={e => setTesto(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter" && !componendo(e)) {
+              e.preventDefault();
+              aggiungi();
+            }
+          }}
+        />
+        <button type="button" className="mod-btn" disabled={!nome || pieno} onClick={aggiungi}>Aggiungi</button>
+      </div>
+    </>
+  );
+}
+
+function EditorOspiti({ id, voce }: { id: string; voce: VoceScheda }) {
+  return <ListaOspiti ospiti={(voce.valori as ValoriConcerto).ospiti} onCambia={o => cambia(id, "ospiti", () => ({ ospiti: o }))} />;
 }
 
 function EditorPersone({ id, voce, nomi }: { id: string; voce: VoceScheda; nomi: NomiScheda }) {
@@ -708,6 +771,8 @@ function EditorCampo({ campo, id, voce, nomi, oggi, fuoriCatalogo }: { campo: Ca
       return <EditorVenue id={id} voce={voce} fuoriCatalogo={fuoriCatalogo} />;
     case "with":
       return <EditorPersone id={id} voce={voce} nomi={nomi} />;
+    case "ospiti":
+      return <EditorOspiti id={id} voce={voce} />;
     case "voto":
       return <EditorVoto id={id} voce={voce} />;
     case "vicinanza":
@@ -757,7 +822,7 @@ function rigaSet(s: ValoriSet, i: number): string {
 const cambiaSet = (id: string, i: number, f: (s: ValoriSet) => Partial<ValoriSet>) =>
   cambia(id, "concerts", v => ({ concerts: (v.valori as ValoriFestival).concerts.map((s, j) => (j === i ? { ...s, ...f(s) } : s)) }));
 
-/** L'editor di un concerto del festival: artista, tour, giorno, con, voto, posizione, canzoni note. */
+/** L'editor di un concerto del festival: artista, tour, giorno, con, ospiti, voto, posizione, canzoni note. */
 function EditorSet({ id, voce, nomi, i }: { id: string; voce: VoceScheda; nomi: NomiScheda; i: number }) {
   const s = (voce.valori as ValoriFestival).concerts[i];
   const idCampo = useId();
@@ -815,6 +880,10 @@ function EditorSet({ id, voce, nomi, i }: { id: string; voce: VoceScheda; nomi: 
           etichetta={`Aggiungi un compagno a ${chi}`}
           onAggiungi={n => cambiaSet(id, i, x => ({ with: [...x.with, n] }))}
         />
+      </div>
+      <div className="mod-campo">
+        <span className="scheda-etichetta">Ospiti</span>
+        <ListaOspiti ospiti={s.ospiti} autoFocus={false} etichetta={`Aggiungi un ospite a ${chi}`} onCambia={o => cambiaSet(id, i, () => ({ ospiti: o }))} />
       </div>
       <div className="mod-campo">
         <span className="scheda-etichetta">Voto</span>
