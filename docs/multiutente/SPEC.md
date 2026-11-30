@@ -10,7 +10,7 @@ Un servizio in cui ogni persona ha la propria pagina di concerti (quella che ogg
 il sito di Gabri), la modifica da una dashboard o tramite agenti AI, e ne
 personalizza lo stile. Progetto tra amici: realisticamente ~3 utenti.
 
-**Fuori scope per ora:** tagging/social tra utenti, pagine private o visibilità per
+**Fuori scope per ora:** tagging/social tra utenti (salvo gli amici di DECISIONI «Amici»: una persona collegata a un profilo e le proposte di serate), pagine private o visibilità per
 campo, pagine globali di artisti/venue, lingue diverse dall'italiano, nome e dominio
 del prodotto (si decideranno dopo).
 
@@ -38,8 +38,8 @@ del prodotto (si decideranno dopo).
   `(1.2 + 0.25·e^(−d/20))` × jitter uniforme [0.95, 1.07], estratto una volta).
   Correggere l'indirizzo di una partenza ricalcola i km dei concerti collegati con
   nuovo jitter; cambiare casa = aggiungere una nuova partenza.
-- **Persone** (compagni): elenco privato per profilo, nessun collegamento ad
-  account. In ogni punto in cui si inseriscono nomi (dashboard, prompt di
+- **Persone** (compagni): elenco privato per profilo; una persona si può
+  collegare, col suo consenso, al profilo di quella persona (DECISIONI «Amici»). In ogni punto in cui si inseriscono nomi (dashboard, prompt di
   onboarding, descrizioni degli strumenti MCP) compare il suggerimento: *usa
   soprannomi o diminutivi, non nome e cognome*. Gli agenti trasformano da soli i
   nomi completi (es. "Marco Rossi" → "Marco R.").

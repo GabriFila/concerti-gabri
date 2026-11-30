@@ -17,8 +17,8 @@
      numero civico ("Via dei Canarini 7") → "[indirizzo]"; `cgk_…`, `Bearer
      …` e i token opachi (24+ caratteri con maiuscole, minuscole e cifre) →
      "[Filtered]"; i valori dei segreti del server → "[Filtered]";
-   - query string e frammento degli URL di /autorizza, /accedi e /api/auth
-     (consent_code, code, state, next) tolti;
+   - query string e frammento degli URL di /autorizza, /accedi, /invito e
+     /api/auth (consent_code, code, state, next, il token dell'invito) tolti;
    - coppie di numeri con più di tre decimali ([lng, lat]) → "[coords]".
    Sentry: niente `user` (nemmeno l'IP), niente cookie, header, corpo o
    query della richiesta (l'URL resta senza query né frammento, su ogni
@@ -84,11 +84,11 @@ const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi;
 const OPACO = /[A-Za-z0-9_-]{24,}/g;
 const sembraToken = (s: string) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s);
 
-// /autorizza, /accedi, /api/auth (anche assoluti e con sottopercorsi): via
-// tutto quello che viene dopo ? o #
-const URL_SENSIBILE = /((?:[a-z][a-z0-9+.-]*:\/\/[^\s/?#"'<>]+)?\/(?:autorizza|accedi|api\/auth)(?:\/[^\s?#"'<>]*)?)[?#][^\s"'<>]*/gi;
+// /autorizza, /accedi, /invito, /api/auth (anche assoluti e con sottopercorsi):
+// via tutto quello che viene dopo ? o #
+const URL_SENSIBILE = /((?:[a-z][a-z0-9+.-]*:\/\/[^\s/?#"'<>]+)?\/(?:autorizza|accedi|invito|api\/auth)(?:\/[^\s?#"'<>]*)?)[?#][^\s"'<>]*/gi;
 
-/** Toglie query string e frammento dagli URL di /autorizza, /accedi e /api/auth. */
+/** Toglie query string e frammento dagli URL di /autorizza, /accedi, /invito e /api/auth. */
 export function togliQuerySensibili(s: string): string {
   return s.replace(URL_SENSIBILE, "$1");
 }

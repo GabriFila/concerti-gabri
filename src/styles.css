@@ -1072,6 +1072,12 @@
   .caperturamark{color:var(--dim)}
   .ctour{display:block;font-size:.72rem;color:var(--muted);font-weight:400;margin-top:2px}
   .ctour mark{background:none;color:inherit;padding:0}
+  /* a companion who has a page here too (DECISIONI «Amici»): a link to it, or
+     straight to the same evening in their Archivio, which lights up as :target */
+  .camico{color:inherit;text-decoration:underline;text-decoration-color:var(--lamp);text-underline-offset:3px}
+  .camico:hover{color:var(--lamp)}
+  tbody tr[id]{scroll-margin-top:96px}
+  tbody tr:target td{background:color-mix(in srgb,var(--lamp) 16%,transparent)}
   /* cost/viaggio on a festival set: no per-concert value — it's on the event.
      A muted "festival" marker points there instead of a misleading "—". */
   .cfestmark{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);opacity:.7}

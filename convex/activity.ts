@@ -1,10 +1,13 @@
 /* Registro attività: elenco, Annulla (convex/lib/activity.ts) e conservazione
    a 180 giorni (cron). I cambi di logo dei "regalato da" (op "logo",
    convex/gifters.ts) e le foto (op "foto", convex/foto.ts) si registrano
-   ma non si annullano: il file di prima è già cancellato. */
+   ma non si annullano: il file di prima è già cancellato. Nemmeno i
+   collegamenti tra persone e profili (op "collegamento", convex/amici.ts):
+   toccano due account, e si rifanno solo con un invito accettato. */
 
 import { v } from "convex/values";
 import { annullaInput, elencaAttivitaInput } from "../shared/schema/activity.ts";
+import { OP_COLLEGAMENTO } from "./amici.ts";
 import { OP_FOTO } from "./foto.ts";
 import { OP_LOGO } from "./gifters.ts";
 import { annulla, annullabile } from "./lib/activity.ts";
@@ -15,7 +18,7 @@ import { internalMutation, ownerMutation, ownerQuery } from "./lib/builders.ts";
 export const CONSERVAZIONE_MS = 180 * 24 * 3600_000;
 
 /** Operazioni registrate che non si annullano (vedi sopra). */
-export const OP_SENZA_ANNULLA = new Set<string>([OP_LOGO, OP_FOTO]);
+export const OP_SENZA_ANNULLA = new Set<string>([OP_LOGO, OP_FOTO, OP_COLLEGAMENTO]);
 
 export const list = ownerQuery({
   catalogOp: "list_activity",
@@ -56,7 +59,9 @@ export const undo = ownerMutation({
         "conflitto",
         voce.op === OP_FOTO
           ? "le foto non si annullano: aggiungile o toglile di nuovo dal pannello del concerto"
-          : "un cambio di logo non si annulla: il logo di prima non c'è più, caricane un altro",
+          : voce.op === OP_COLLEGAMENTO
+            ? "un collegamento non si annulla: scollega la persona, o mandale un nuovo invito, dal suo pannello in #persone"
+            : "un cambio di logo non si annulla: il logo di prima non c'è più, caricane un altro",
       );
     }
     const nuove = await annulla(ctx, owner, id);

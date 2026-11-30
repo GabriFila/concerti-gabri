@@ -14,6 +14,10 @@
      a un'altra persona, cancella. Il menu ⋯ della riga: «Rinomina» (il
      pannello col focus sul nome), «Unisci…», «Vedi i concerti» (#concerti
      col filtro «Con X»), «Cancella…».
+   - «Collega la sua pagina» (DECISIONI «Amici», Amici.tsx): il link
+     d'invito che collega la persona a un profilo; collegata, la riga ha
+     la pastiglia «@handle» e il pannello la scollega. Una persona
+     collegata non si unisce né si cancella finché non si scollega.
    - Unire due persone è un solo lotto nel registro (Annulla le rimette
      com'erano); cancellare è bloccato finché la persona è in qualche
      concerto. Ogni scrittura finisce in una notifica con «Annulla».
@@ -32,6 +36,7 @@ import { Menu } from "../ui/Menu.tsx";
 import { Pannello } from "../ui/Pannello.tsx";
 import { useScrittura } from "../ui/Toast.tsx";
 import { useVista } from "../useVista.ts";
+import { BloccoAmico, type StatoAmico } from "./Amici.tsx";
 import { CampoTesto, Caricamento, Conferma, CorniceSezione, Errore, Soprannomi, useConvex, useDati } from "./comuni.tsx";
 import {
   chiaveNome, elencoPersone, erroriSchema, eventiConPersona, eventiDiPersona, nomeGiaUsato, titoloDi, ultimoConcertoPerPersona,
@@ -61,6 +66,8 @@ const quantiConcerti = (n: number) => (n === 0 ? "nessun concerto" : n === 1 ? "
 export function SezionePersone(_props: SezioneProps) {
   const q = useDati(api.people.list);
   const eventi = useDati(api.entries.list, {});
+  const amici = useDati(api.amici.stato);
+  const statoAmici = useMemo(() => new Map((amici.data?.persone ?? []).map(s => [s.personId, s])), [amici.data]);
   const { vista, parametri, apriPannello, chiudiPannello } = useVista();
   const [azione, setAzione] = useState<Azione>(null);
   const [fuoco, setFuoco] = useState<FuocoNome>(null);
@@ -105,6 +112,7 @@ export function SezionePersone(_props: SezioneProps) {
               persone={people}
               trovate={trovate}
               ultime={ultime}
+              amici={statoAmici}
               aperta={aperta}
               onAzzera={() => setCerca(c => ({ ...c, testo: "", filtro: "tutte" }))}
               onApri={apri}
@@ -120,6 +128,7 @@ export function SezionePersone(_props: SezioneProps) {
           persone={q.data.people}
           eventi={eventi.data?.concerts}
           ultime={ultime}
+          amico={statoAmici.get(aperta)}
           fuoco={fuoco}
           onAzione={setAzione}
         />
@@ -205,11 +214,13 @@ function Strumenti({ persone, trovate, cerca, onCerca }: {
   );
 }
 
-function Elenco({ persone, trovate, ultime, aperta, onAzzera, onApri, onAzione }: {
+function Elenco({ persone, trovate, ultime, amici, aperta, onAzzera, onApri, onAzione }: {
   persone: Persona[];
   /** Quelle che passano cerca e filtro, in ordine. */
   trovate: Persona[];
   ultime: Map<string, string>;
+  /** Collegamenti e inviti, per persona. */
+  amici: Map<string, StatoAmico>;
   /** La persona col pannello aperto. */
   aperta: string | null;
   onAzzera: () => void;
@@ -227,6 +238,7 @@ function Elenco({ persone, trovate, ultime, aperta, onAzzera, onApri, onAzione }
             <button type="button" className="mf-riga-apri" aria-label={`Apri ${p.name}`} onClick={() => onApri(p)}>
               {p.name}
             </button>
+            {amici.get(p.id)?.amico && <span className="mf-pastiglia mf-pastiglia-teal" title="Collegata al suo profilo">@{amici.get(p.id)!.amico!.handle}</span>}
           </span>
           <span className="mf-riga-conta" data-zero={p.concerti === 0 ? "" : undefined}>{quantiConcerti(p.concerti)}</span>
           <span className="mf-riga-ultima">{ultime.has(chiaveNome(p.name)) ? `ultima volta ${ultime.get(chiaveNome(p.name))}` : ""}</span>
@@ -250,11 +262,12 @@ function Elenco({ persone, trovate, ultime, aperta, onAzzera, onApri, onAzione }
 /* ── il pannello di una persona ───────────────────────────────── */
 
 /** `?apri=<personId>`: il pannello della persona, o «non c'è più» (unita, cancellata, o un link vecchio). */
-function PannelloPersona({ id, persone, eventi, ultime, fuoco, onAzione }: {
+function PannelloPersona({ id, persone, eventi, ultime, amico, fuoco, onAzione }: {
   id: string;
   persone: Persona[];
   eventi: EventoUi[] | undefined;
   ultime: Map<string, string>;
+  amico: StatoAmico | undefined;
   fuoco: FuocoNome;
   onAzione: (a: Azione) => void;
 }) {
@@ -271,15 +284,16 @@ function PannelloPersona({ id, persone, eventi, ultime, fuoco, onAzione }: {
       </Pannello>
     );
   }
-  return <ModuloPersona p={ultima} sparita={!p} persone={persone} eventi={eventi} ultima={ultime.get(chiaveNome(ultima.name))} fuoco={fuoco} onAzione={onAzione} />;
+  return <ModuloPersona p={ultima} sparita={!p} persone={persone} eventi={eventi} ultima={ultime.get(chiaveNome(ultima.name))} amico={amico} fuoco={fuoco} onAzione={onAzione} />;
 }
 
-function ModuloPersona({ p, sparita, persone, eventi, ultima, fuoco, onAzione }: {
+function ModuloPersona({ p, sparita, persone, eventi, ultima, amico, fuoco, onAzione }: {
   p: Persona;
   sparita: boolean;
   persone: Persona[];
   eventi: EventoUi[] | undefined;
   ultima: string | undefined;
+  amico: StatoAmico | undefined;
   fuoco: FuocoNome;
   onAzione: (a: Azione) => void;
 }) {
@@ -371,6 +385,8 @@ function ModuloPersona({ p, sparita, persone, eventi, ultima, fuoco, onAzione }:
           </>
         )}
       </section>
+
+      <BloccoAmico id={FORM} personId={p.id} nome={p.name} stato={amico} sparita={sparita} />
 
       <section className="mf-blocco" aria-labelledby={`${FORM}-unisci`}>
         <h3 id={`${FORM}-unisci`}>Unisci a un'altra persona</h3>

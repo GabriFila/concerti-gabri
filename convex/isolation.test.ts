@@ -88,6 +88,16 @@ function inputCon(ids: Record<string, string>): Record<string, unknown | null> {
     "foto:sposta": { id: ids.foto, verso: "dopo" },
     "foto:togli": { id: ids.foto, confirm: true },
     "foto:link": { id: ids.entry },
+    // amici (DECISIONI «Amici»): B non è collegato ad A, e un token inventato non apre nessun invito
+    "amici:stato": null,
+    "amici:creaInvito": { personId: ids.person },
+    "amici:annullaInvito": { personId: ids.person },
+    "amici:scollega": { personId: ids.person },
+    "amici:invito": { token: "x".repeat(43) },
+    "amici:accettaInvito": { token: "x".repeat(43), nome: "Preso" },
+    "amici:proposte": null,
+    "amici:accettaProposta": { entryId: ids.entry },
+    "amici:scartaProposte": { entryIds: [ids.entry] },
   };
 }
 

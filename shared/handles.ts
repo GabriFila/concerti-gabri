@@ -20,6 +20,8 @@ export const HANDLE_RISERVATI: ReadonlySet<string> = new Set([
   // PIANO traguardo 3
   "accedi", "autorizza", "esci", "logout", "well-known", "static", "public", "admin", "account",
   "impostazioni", "robots", "sitemap", "manifest", "www", "app", "aiuto", "gabrifila",
+  // amici (DECISIONI «Amici»)
+  "invito", "inviti",
 ]);
 
 /** Le sole sottopagine di `/<handle>` (oltre alla pagina stessa). */

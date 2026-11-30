@@ -5,6 +5,8 @@ import { CN_LABELS, VIC_LABELS } from "../../shared/model/scale.ts";
 import { sortKey } from "../../shared/lib/dates.ts";
 import { eur2, km0 } from "../../shared/lib/format.ts";
 import { commentOf, distKm, festName, giftTitle, hasCN, hasComment, hasCost, hasVic, hasVoto, isAccredito, isCostNa, isGift } from "../../shared/lib/predicates.ts";
+import { ancoraSerata, chiaveSerata } from "../../shared/lib/amici.ts";
+import type { Amico } from "../../shared/lib/dataset.ts";
 import { useData } from "../filters/FilterContext.tsx";
 import { useDataset, usePlanned } from "../profile/ProfileContext.tsx";
 import { GifterMark } from "../ui/GifterMark.tsx";
@@ -36,9 +38,25 @@ const nessunKm=(ev:Entry)=>ev.kmPending
    chip «apertura di …» sotto l'artista, come quella del festival. */
 const aperturaDi=(ev:Entry)=>isFestival(ev)?"":(ev.aperturaDi??"");
 
+/* I compagni di un concerto. Uno collegato a un profilo (DECISIONI «Amici») è
+   un link alla sua pagina: dritto alla stessa serata nel suo Archivio se ce
+   l'ha anche lui (stesso giorno e artista), altrimenti alla sua pagina. */
+function Compagni({c,amici}:{c:{date:string;artist:string;with?:string[]};amici:Record<string,Amico>}){
+  const nomi=c.with||[];
+  if(!nomi.length) return <span style={{color:"var(--dim)"}}>—</span>;
+  const chiave=chiaveSerata(c.date,c.artist);
+  return <>{nomi.map((n,i)=>{
+    const a=amici[n];
+    const sep=i>0?", ":"";
+    if(!a) return <span key={i}>{sep}{n}</span>;
+    const stessa=a.serate.includes(chiave);
+    return <span key={i}>{sep}<a className="camico" href={`/${a.handle}/dati${stessa?"#"+ancoraSerata(c.date,c.artist):""}`} title={stessa?`La stessa serata nella pagina di @${a.handle}`:`La pagina di @${a.handle}`}>{n}</a></span>;
+  })}</>;
+}
+
 export function ArchiveTable(){
   const DATA=useData();
-  const {gifters,departures}=useDataset();
+  const {gifters,departures,amici}=useDataset();
   const isPlanned=usePlanned();
   const [q,setQ]=useState("");
   const DEFAULT_SORT={col:"date" as string|null,dir:"desc"}; // default: newest first, shown in the Data column
@@ -123,11 +141,11 @@ export function ArchiveTable(){
           ))}</tr></thead>
           <tbody>
             {rows.map((c,i)=>{const pl=isPlanned(c);const fest=isFestival(c.ev);const ap=aperturaDi(c.ev);return (
-              <tr key={i}>
+              <tr key={i} id={ancoraSerata(c.date,c.artist)}>
                 <td className="artist">{hl(c.artist,q)}{c.tour&&<span className="ctour" title={"Tour: "+c.tour}>{hl(c.tour,q)}</span>}{fest&&<span className="cfest" title={"Concerto al festival "+festName(c.ev)}>{hl(festName(c.ev),q)}</span>}{ap&&<span className="capertura" title={"Ha aperto il concerto di "+ap}>apertura di {hl(ap,q)}</span>}</td>
                 <td className="date">{pl?<span className="d-planned">{c.date}</span>:<span className="d-past">{c.date}</span>}</td>
                 <td>{hl(c.venue,q)}</td>
-                <td className="with">{(c.with&&c.with.length)?c.with.join(", "):<span style={{color:"var(--dim)"}}>—</span>}</td>
+                <td className="with"><Compagni c={c} amici={amici}/></td>
                 <td className="cost">{hasCost(c)?<span className="cval">{eur2(c.cost)}</span>:isCostNa(c)?<span className="cnamark" title="Biglietto pagato, prezzo non ricordato">n.d.</span>:isGift(c)?<span className="cgift" title={giftTitle(c,gifters)}><Icon name="gift" size={17}/><GifterMark id={c.giftFrom}/></span>:isAccredito(c)?<span className="cgift" title="Accredito"><Icon name="handshake" size={17}/></span>:fest?<span className="cfestmark" title={"Incluso nel biglietto di "+festName(c.ev)}>festival</span>:<span style={{color:"var(--dim)"}}>—</span>}</td>
                 <td className="voto">{hasVoto(c)?<span style={{color:"var(--lamp)",fontWeight:600,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{c.voto}<span className="star">★</span></span>:<span style={{color:"var(--dim)"}}>—</span>}</td>
                 <td className="cn">{hasCN(c)?<span className="viccell">{CN_LABELS[c.canzoniNote]}</span>:<span style={{color:"var(--dim)"}}>—</span>}</td>

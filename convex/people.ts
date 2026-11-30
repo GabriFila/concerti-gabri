@@ -8,7 +8,15 @@ import { istantanea, logActivity, nuovoBatch } from "./lib/activity.ts";
 import { ownerMutation, ownerQuery } from "./lib/builders.ts";
 import { errore } from "./lib/errors.ts";
 import { getOwned } from "./lib/owner.ts";
+import { collegamentoDiPersona } from "./lib/amici.ts";
 import { chiave, peopleOf } from "./lib/refs.ts";
+
+/** Una persona collegata a un profilo (DECISIONI «Amici») non si cancella né si unisce a un'altra: prima si scollega. */
+async function nonCollegata(ctx: MutationCtx, p: Doc<"people">, campo: string) {
+  if (await collegamentoDiPersona(ctx, p._id)) {
+    throw errore("in_uso", "la persona è collegata a un profilo: scollegala prima dal suo pannello in #persone", { campo });
+  }
+}
 
 const usa = (e: Doc<"entries">, id: Id<"people">) =>
   (e.with ?? []).includes(id) || (e.concerts ?? []).some(c => c.with.includes(id));
@@ -66,6 +74,7 @@ export const merge = ownerMutation({
     const a = await getOwned(ctx, owner, "people", from);
     const b = await getOwned(ctx, owner, "people", into);
     if (a._id === b._id) throw errore("input_non_valido", "from e into sono la stessa persona", { campo: "into" });
+    await nonCollegata(ctx, a, "from");
     const batchId = nuovoBatch();
     const sost = (ids: Id<"people">[]) => [...new Set(ids.map(x => (x === a._id ? b._id : x)))];
     for (const e of await entriesOf(ctx, owner.profile._id)) {
@@ -87,6 +96,7 @@ export const remove = ownerMutation({
   input: cancellaPersonaInput,
   handler: async (ctx, owner, { id }) => {
     const p = await getOwned(ctx, owner, "people", id);
+    await nonCollegata(ctx, p, "id");
     const usati = (await entriesOf(ctx, owner.profile._id)).filter(e => usa(e, p._id));
     if (usati.length) {
       throw errore("in_uso", `la persona è in ${usati.length} concerti: toglila prima o uniscila a un'altra`, {

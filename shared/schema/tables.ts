@@ -171,6 +171,28 @@ export const tables = {
     type: z.string().describe("Tipo"),
     createdAt: ms("Creazione (ms)"),
   },
+  // Amici (DECISIONI «Amici»): una riga per lato. La persona `personId` del
+  // profilo `profileId` è il profilo `amicoId`; il lato opposto c'è sempre.
+  collegamenti: {
+    profileId: idDi("profiles").describe("Proprietario di questo lato"),
+    personId: idDi("people").describe("La persona del proprietario che è l'amico"),
+    amicoId: idDi("profiles").describe("Il profilo dell'amico"),
+    createdAt: ms("Creazione (ms)"),
+  },
+  // un link d'invito per collegare una persona a un profilo: monouso, 7 giorni
+  inviti: {
+    profileId: idDi("profiles").describe("Chi invita"),
+    personId: idDi("people").describe("La persona da collegare"),
+    tokenHash: z.string().describe("SHA-256 del token del link (il token non si salva)"),
+    expiresAt: ms("Scadenza (ms)"),
+    createdAt: ms("Creazione (ms)"),
+  },
+  // le proposte di un amico che il proprietario ha scartato (l'evento dell'amico)
+  proposteScartate: {
+    profileId: idDi("profiles").describe("Chi ha scartato"),
+    entryId: idDi("entries").describe("L'evento dell'amico"),
+    createdAt: ms("Quando (ms)"),
+  },
   adminAccessi: {
     authUserId: z.string().describe("Admin che ha aperto la vista (mai pubblico)"),
     vista: z.enum(VISTE_ADMIN).describe("Elenco dei profili o dettaglio di uno"),

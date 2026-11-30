@@ -952,6 +952,80 @@ Milano Live: 3 visite per una sera; i km 13 diventavano 39).
   7278 → 6960, «53% a Milano» → «56%»): la parità con `main` su quei
   numeri non vale più, per scelta.
 
+## Amici (Gabri, 2026-11-29)
+
+Prima funzione «social», volutamente leggera: supera il «fuori scope:
+tagging/social tra utenti» di SPEC §1 solo per queste due cose. Pagina
+«Noi due», classifiche, foto condivise, wishlist incrociate e reazioni
+restano fuori.
+
+- **Collegare una persona a un profilo.** Dal pannello di una persona
+  (#persone, «Collega la sua pagina») il proprietario crea un **link
+  d'invito** (`amici.creaInvito`): `/invito#<token>`, 32 byte casuali,
+  monouso, 7 giorni, uno alla volta per persona; si vede una volta sola
+  (come una API key), si copia o si condivide. Il token sta nell'hash (non
+  arriva al server), la pagina lo sposta in sessionStorage e lo toglie
+  dall'indirizzo, così passa il login (`/accedi?next=/invito`) senza finire
+  in un `next` o in un log; `shared/scrub.ts` toglie comunque frammento e
+  query di `/invito`, e `invito`/`inviti` sono handle riservati. Si salva
+  solo lo SHA-256 (`inviti.tokenHash`). Chi apre il link, loggato e con una
+  pagina, vede chi lo invita (handle e nome pubblici, mai il soprannome che
+  gli ha dato) e sceglie chi è lui tra le sue persone, o ne crea una (col
+  nome pubblico abbreviato secondo la regola dei soprannomi). Accettare
+  (`amici.accettaInvito`) crea **due righe** in `collegamenti`, una per
+  lato (`profileId`, `personId`, `amicoId`); `amici.scollega`, da uno
+  qualunque dei due, le toglie entrambe. Non si collega una persona già
+  collegata, né due profili già collegati, né il proprio invito.
+- **Cosa cambia sulla pagina.** `pages.byHandle` restituisce `amici`: per
+  ogni persona usata e collegata a un profilo **attivo**, il suo handle e
+  le serate in comune. Nell'Archivio di «I dati» il nome diventa un link:
+  dritto alla stessa riga nell'Archivio dell'amico se lui ha la serata,
+  altrimenti alla sua pagina. «Stessa serata» = stesso giorno e stesso
+  artista (`chiaveSerata`, `shared/lib/amici.ts`), confrontati al volo:
+  nessun abbinamento salvato. Ogni riga dell'Archivio ha l'id
+  `serata-<gg-mm-aaaa>-<artista>` (`ancoraSerata`) e si illumina come
+  `:target`.
+- **Proposte.** In cima a #concerti, «Dagli amici» (riquadro teal, c'è
+  anche con l'archivio vuoto) elenca le serate di un amico con la persona
+  collegata a me che nel mio archivio non ci sono, comprese quelle di prima
+  del collegamento, tolte le scartate. Si calcolano al volo
+  (`amici.proposte`), quindi non c'è nessun aggancio nelle scritture dei
+  concerti (dashboard, MCP, Tour manager, import). Le aperture non si
+  propongono; di un festival vengono i soli concerti con me: con due o più
+  resta festival, con uno diventa un concerto. «Aggiungi»
+  (`amici.accettaProposta`) copia artista, tour, giorno, venue e città (la
+  venue per nome, `venueOCrea`), con l'amico in compagnia; niente biglietto,
+  regalo, voto, posto, canzoni note, partenza, commento o foto. Poi si apre
+  il pannello del concerto nuovo per completarlo. È una scrittura normale
+  (`create` su `entries`, annullabile). Le modifiche successive dell'amico
+  non arrivano (nessuna sincronizzazione). «Scarta» (`amici.scartaProposte`)
+  è per sempre (`proposteScartate`, non è nel registro: non tocca i dati).
+- **Registro.** Collegare e scollegare scrivono una voce `collegamento` su
+  **tutti e due** i profili (sull'altro come `sistema`, etichetta
+  `@<handle>` di chi ha agito), non annullabile (`OP_SENZA_ANNULLA`): tocca
+  due account e si rifà solo con un invito. Una persona collegata non si
+  cancella, non si unisce a un'altra e non sparisce annullandone la
+  creazione (`in_uso`): prima si scollega.
+- **Chi può.** Tutte le funzioni di `convex/amici.ts` sono `dashboardOnly`
+  (collegare due account è un consenso tra persone): niente MCP né Tour
+  manager. Un agente può comunque aggiungere a mano i concerti di una
+  proposta con `add_concert`.
+- **Privacy.** Un amico vede solo cosa è già pubblico. Mai fuori da qui:
+  email, partenze e indirizzi, biglietti, le altre persone dell'amico, il
+  soprannome che l'altro gli ha dato. Eliminare l'account toglie subito i
+  collegamenti da tutte e due le parti, gli inviti e le scartate
+  (`cancellaAmiciDelProfilo`); le persone dell'altro restano, scollegate.
+  Cron giornaliero per gli inviti scaduti.
+- **Rischio residuo.** Il collegamento dice a chiunque quali due pagine
+  confrontare. Due persone che partono dalla stessa casa con due partenze
+  distinte danno due estrazioni di km indipendenti per la stessa venue, e
+  quindi indeboliscono il jitter. Il rischio c'era già col multiutente, ma
+  il collegamento lo rende evidente. Una difesa possibile, non fatta:
+  riusare l'estrazione dell'altro quando le partenze hanno lo stesso nome.
+- Prove: `convex/amici.test.ts`, `shared/lib/amici.test.ts`, gli input in
+  `convex/isolation.test.ts`, `e2e/amici.spec.ts` (due account, schermate in
+  `e2e-shots/amici/`).
+
 ## UX di /modifica (corsia ux-modifica, 2026-10-24)
 
 Supera SPEC §3 («una pagina sola a sezioni con ancore… finestre modali»):

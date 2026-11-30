@@ -80,6 +80,8 @@ describe("stringhe", () => {
 
   it("query string e frammento tolti solo sui percorsi sensibili", () => {
     expect(togliQuerySensibili("https://concerti.gabrifila.me/autorizza?consent_code=abc&client_id=x")).toBe("https://concerti.gabrifila.me/autorizza");
+    // il token del link d'invito (DECISIONI «Amici») sta nel frammento
+    expect(togliQuerySensibili("https://concerti.gabrifila.me/invito#abcdefghijklmnopqrstuvwxyz_-ABCDEFGHIJKLMNO")).toBe("https://concerti.gabrifila.me/invito");
     expect(togliQuerySensibili("/accedi?next=/gabrifila/modifica#partenze")).toBe("/accedi");
     expect(togliQuerySensibili("vai a /api/auth/callback/google?code=4/0Ab&state=xyz ora")).toBe("vai a /api/auth/callback/google ora");
     expect(togliQuerySensibili("/gabrifila?chat=abc123")).toBe("/gabrifila?chat=abc123");

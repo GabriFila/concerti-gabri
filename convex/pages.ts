@@ -4,7 +4,11 @@
    Restituisce, con `returns` esplicito (proiezione pubblica): profilo
    pubblico, concerti, nomi delle persone USATE, "regalato da" con
    `logoUrl`, nomi delle partenze, venue e città usate con le coordinate,
-   wishlist, tema, layout e gli URL delle foto dei concerti. Mai `authUserId`, `onboardingStep`,
+   wishlist, tema, layout, gli URL delle foto dei concerti e gli amici
+   (DECISIONI «Amici»: per una persona usata e collegata a un profilo
+   attivo, il suo handle e le serate in comune, cioè le chiavi
+   giorno|artista dei concerti con lei che ci sono anche nel suo
+   archivio). Mai `authUserId`, `onboardingStep`,
    `hasAddress`, `kmSource`, indirizzi o coordinate delle partenze.
    `null` se il profilo non esiste o non è `active`; `{redirect}` se
    l'handle è un alias.
@@ -12,6 +16,8 @@
 
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
+import { chiaveSerata, concertiDi, serateDi } from "../shared/lib/amici.ts";
+import { collegamentiDi, entriesDi } from "./lib/amici.ts";
 import { publicQuery } from "./lib/builders.ts";
 import { wishlistOf } from "./wishlist.ts";
 
@@ -83,6 +89,8 @@ export const paginaPubblica = v.object({
   wishlist: v.array(v.string()),
   // le foto degli eventi (convex/foto.ts): JPEG senza metadati, nell'ordine di ogni evento
   foto: v.array(v.object({ entryId: v.id("entries"), url: v.string(), miniatura: v.string(), larghezza: v.number(), altezza: v.number() })),
+  // le persone collegate a un profilo (DECISIONI «Amici»): il suo handle e le serate in comune (chiavi giorno|artista)
+  amici: v.array(v.object({ personId: v.id("people"), handle: v.string(), serate: v.array(v.string()) })),
 });
 
 const proietta = (e: Doc<"entries">) => {
@@ -149,6 +157,23 @@ export const byHandle = publicQuery({
       if (url && miniatura) foto.push({ entryId: f.entryId, url, miniatura, larghezza: f.larghezza, altezza: f.altezza });
     }
 
+    // gli amici: solo le persone usate, collegate a un profilo attivo
+    const amici = [];
+    for (const c of await collegamentiDi(ctx, pid)) {
+      if (!usate.has(c.personId)) continue;
+      const amico = await ctx.db.get(c.amicoId);
+      if (!amico || amico.status !== "active" || !amico.handle) continue;
+      const sue = serateDi(await entriesDi(ctx, amico._id));
+      const serate = new Set<string>();
+      for (const e of entries) {
+        for (const k of concertiDi(e)) {
+          const chiave = chiaveSerata(k.date, k.artist);
+          if (k.with.includes(c.personId) && sue.has(chiave)) serate.add(chiave);
+        }
+      }
+      amici.push({ personId: c.personId, handle: amico.handle, serate: [...serate] });
+    }
+
     return {
       profile: {
         handle: profile.handle,
@@ -166,6 +191,7 @@ export const byHandle = publicQuery({
       cities,
       wishlist: await wishlistOf(ctx, pid),
       foto,
+      amici,
     };
   },
 });

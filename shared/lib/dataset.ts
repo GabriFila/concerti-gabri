@@ -23,6 +23,14 @@ export interface DatasetInput {
   venueCoords?: Record<string, LngLat>;
   cityCoords?: Record<string, LngLat>;
   wishlist?: string[];
+  /** Le persone collegate a un profilo, per nome (DECISIONI «Amici»): il suo handle e le serate in comune (chiavi giorno|artista). */
+  amici?: Record<string, Amico>;
+}
+
+/** Un compagno che ha anche lui una pagina qui. */
+export interface Amico {
+  handle: string;
+  serate: string[];
 }
 
 export interface Dataset extends FilterVocab {
@@ -34,6 +42,7 @@ export interface Dataset extends FilterVocab {
   venueCoords: Record<string, LngLat>;
   cityCoords: Record<string, LngLat>;
   wishlist: string[];
+  amici: Record<string, Amico>;
   /** Città delle righe, ordine italiano (filtri). */
   cities: string[];
   /** Compagni dei concerti, ordine italiano (filtri). */
@@ -79,6 +88,7 @@ export function buildDataset(input: DatasetInput): Dataset {
     venueCoords: input.venueCoords ?? {},
     cityCoords: input.cityCoords ?? {},
     wishlist: input.wishlist ?? [],
+    amici: input.amici ?? {},
     cities: [...citySet].sort(byIt),
     people: [...peopleSet].sort(byIt),
     vic: VIC_ORDER.filter(v => flat.some(c => c.vicinanza === v)),

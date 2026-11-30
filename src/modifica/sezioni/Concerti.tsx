@@ -7,6 +7,9 @@
      «Completa» apre il concerto in coda, «Completa in sequenza» parte dal
      primo, «Solo questi nell'elenco» accende il filtro; «Riduci» lo
      chiude in una riga (ricordato nel browser).
+   - «Dagli amici» (Amici.tsx, DECISIONI «Amici»): le serate che un amico
+     collegato ha segnato con me e che qui non ci sono; c'è anche con
+     l'archivio vuoto.
    - L'avviso dei km in attesa (partenze senza indirizzo).
    - La barra degli strumenti: ricerca, filtri a pastiglie, anno, «Con X»
      (da `?con=<personId>`, per esempio da Persone), ordine e conteggio. I
@@ -43,6 +46,7 @@ import { haPannello } from "../vista.ts";
 import {
   CancellaEvento, ConcertoMancante, ConcertoPannello, type DopoSalvataggio, type InfoCoda, type Passaggio, type Salvataggio,
 } from "./ConcertoPannello.tsx";
+import { ProposteAmici } from "./Amici.tsx";
 import { Caricamento, CorniceSezione, useDati } from "./comuni.tsx";
 import {
   anniDi, chiaveNome, compagniBrevi, conSeparatori, daCompletare, eFestival, filtraEventi, giornoDaChiave, mancanoEvento, ordinaEventiPer,
@@ -92,6 +96,7 @@ export function SezioneConcerti(_props: SezioneProps) {
         ]}
         fab={vuota ? undefined : <Fab etichetta="Aggiungi un concerto" testo="Concerto" onClick={nuovo} />}
       />
+      <ProposteAmici />
       <Caricamento q={q} righe>
         {({ concerts }) => (
           <Elenco

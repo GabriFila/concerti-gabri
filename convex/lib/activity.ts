@@ -26,13 +26,14 @@ import { apertureDi, controllaAperture, riallineaApertura } from "./aperture.ts"
 import { codiceDi, errore } from "./errors.ts";
 import { cambiaHandle } from "./handles.ts";
 import { orfanaFoto, rimappaFoto } from "./foto.ts";
+import { collegamentoDiPersona } from "./amici.ts";
 import { campiKm, cancellaSegretiPartenza, rimappaCoppie } from "./km.ts";
 import type { Actor, Owner } from "./owner.ts";
 import { chiave, departuresOf, giftersOf, peopleOf } from "./refs.ts";
 
 export type TabellaRegistro = "entries" | "people" | "gifters" | "departures" | "profiles" | "wishlist" | "venues" | "foto";
-/** "logo" e "foto": cambio di logo di un "regalato da" e foto aggiunte, spostate o tolte, registrati ma non annullabili (convex/activity.ts). */
-export type Op = "create" | "update" | "delete" | "replace" | "logo" | "foto";
+/** "logo", "foto" e "collegamento": cambio di logo di un "regalato da", foto aggiunte, spostate o tolte, e persone collegate o scollegate da un profilo (convex/amici.ts), registrati ma non annullabili (convex/activity.ts). */
+export type Op = "create" | "update" | "delete" | "replace" | "logo" | "foto" | "collegamento";
 
 export interface Voce {
   op: Op;
@@ -249,6 +250,10 @@ export async function annulla(ctx: MutationCtx, owner: Owner, activityId: Id<"ac
         // come i remove dei moduli: niente id appesi nei concerti
         const n = await concertiCheUsano(ctx, table, owner.profile._id, a.docId);
         if (n) throw errore("in_uso", `è usato da ${n} concerti: toglilo da lì prima di annullarne la creazione`);
+        // come people.remove: una persona collegata a un profilo non sparisce sotto il collegamento
+        if (table === "people" && (await collegamentoDiPersona(ctx, id as unknown as Id<"people">))) {
+          throw errore("in_uso", "la persona è collegata a un profilo: scollegala prima di annullarne la creazione");
+        }
         if (table === "departures") await cancellaSegretiPartenza(ctx, id as unknown as Id<"departures">);
       }
       if (table === "entries") {

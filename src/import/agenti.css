@@ -82,3 +82,5 @@
 .ag-sopra{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .ag-host{display:flex;flex-direction:column;gap:4px;border:1px solid var(--lamp-soft);background:var(--lamp-faint);border-radius:12px;padding:14px 16px}
 .ag-host-nome{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(1.2rem,4.5vw,1.6rem);font-weight:700;color:var(--text);word-break:break-all}
+/* /invito (src/routes/invito.tsx): i campi in colonna, senza la base di 200px di .ag-campo */
+.ag-carta .inv-campo{flex:none}

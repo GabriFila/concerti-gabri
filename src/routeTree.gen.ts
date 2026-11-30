@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AutorizzaRouteImport } from './routes/autorizza'
 import { Route as BenvenutoRouteImport } from './routes/benvenuto'
 import { Route as DatiRouteImport } from './routes/dati'
+import { Route as InvitoRouteImport } from './routes/invito'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as HandleIndexRouteImport } from './routes/$handle.index'
@@ -65,6 +66,11 @@ const BenvenutoRoute = BenvenutoRouteImport.update({
 const DatiRoute = DatiRouteImport.update({
   id: '/dati',
   path: '/dati',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitoRoute = InvitoRouteImport.update({
+  id: '/invito',
+  path: '/invito',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/autorizza': typeof AutorizzaRoute
   '/benvenuto': typeof BenvenutoRoute
   '/dati': typeof DatiRoute
+  '/invito': typeof InvitoRoute
   '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/$handle/dati': typeof HandleDatiRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/autorizza': typeof AutorizzaRoute
   '/benvenuto': typeof BenvenutoRoute
   '/dati': typeof DatiRoute
+  '/invito': typeof InvitoRoute
   '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/$handle/dati': typeof HandleDatiRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/autorizza': typeof AutorizzaRoute
   '/benvenuto': typeof BenvenutoRoute
   '/dati': typeof DatiRoute
+  '/invito': typeof InvitoRoute
   '/mcp': typeof McpRoute
   '/privacy': typeof PrivacyRoute
   '/$handle/dati': typeof HandleDatiRoute
@@ -229,6 +238,7 @@ export interface FileRouteTypes {
     | '/autorizza'
     | '/benvenuto'
     | '/dati'
+    | '/invito'
     | '/mcp'
     | '/privacy'
     | '/$handle/dati'
@@ -252,6 +262,7 @@ export interface FileRouteTypes {
     | '/autorizza'
     | '/benvenuto'
     | '/dati'
+    | '/invito'
     | '/mcp'
     | '/privacy'
     | '/$handle/dati'
@@ -276,6 +287,7 @@ export interface FileRouteTypes {
     | '/autorizza'
     | '/benvenuto'
     | '/dati'
+    | '/invito'
     | '/mcp'
     | '/privacy'
     | '/$handle/dati'
@@ -301,6 +313,7 @@ export interface RootRouteChildren {
   AutorizzaRoute: typeof AutorizzaRoute
   BenvenutoRoute: typeof BenvenutoRoute
   DatiRoute: typeof DatiRoute
+  InvitoRoute: typeof InvitoRoute
   McpRoute: typeof McpRoute
   PrivacyRoute: typeof PrivacyRoute
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
@@ -363,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: '/dati'
       fullPath: '/dati'
       preLoaderRoute: typeof DatiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invito': {
+      id: '/invito'
+      path: '/invito'
+      fullPath: '/invito'
+      preLoaderRoute: typeof InvitoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -498,6 +518,7 @@ const rootRouteChildren: RootRouteChildren = {
   AutorizzaRoute: AutorizzaRoute,
   BenvenutoRoute: BenvenutoRoute,
   DatiRoute: DatiRoute,
+  InvitoRoute: InvitoRoute,
   McpRoute: McpRoute,
   PrivacyRoute: PrivacyRoute,
   DotwellKnownOauthAuthorizationServerRoute:

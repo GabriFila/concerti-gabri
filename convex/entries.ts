@@ -52,7 +52,7 @@ function mancanoDa(e: EventoPerMancano, today: number): string[] {
   return isPlanned(e, today) ? [] : mancanoDi(e, today, { prezzo: false });
 }
 
-async function inserisci(ctx: MutationCtx, owner: Owner, campi: Awaited<ReturnType<typeof campiDaInput>>, batchId?: string) {
+export async function inserisci(ctx: MutationCtx, owner: Owner, campi: Awaited<ReturnType<typeof campiDaInput>>, batchId?: string) {
   // un'apertura non ha km suoi: il viaggio è della serata (dell'headliner)
   const km = "aperturaDiId" in campi && campi.aperturaDiId ? {} : await campiKm(ctx, { profileId: owner.profile._id, departureId: campi.departureId, venueId: campi.venueId });
   const doc = Object.fromEntries(

@@ -42,7 +42,7 @@ describe("handle riservati", () => {
     for (const r of [
       "dati", "benvenuto", "privacy", "modifica", "api", "mcp", "ingest", "assets", "og", "login",
       "accedi", "autorizza", "esci", "logout", "well-known", "static", "public", "admin", "account",
-      "impostazioni", "robots", "sitemap", "manifest", "www", "app", "aiuto", "gabrifila",
+      "impostazioni", "robots", "sitemap", "manifest", "www", "app", "aiuto", "gabrifila", "invito", "inviti",
     ]) {
       expect(HANDLE_RISERVATI.has(r), r).toBe(true);
       // "og" è già fuori formato (meno di 3 caratteri): riservato per chiarezza

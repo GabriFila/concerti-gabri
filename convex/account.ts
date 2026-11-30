@@ -34,6 +34,7 @@ import { authComponent, createAuth } from "./auth.ts";
 import { cancellaCoppieDelProfiloPagina, cancellaPartenzeDelProfilo, indirizziDelProfilo } from "./departures.ts";
 import { guardiaSviluppo } from "./devtools.ts";
 import { cancellaFile } from "./gifters.ts";
+import { cancellaAmiciDelProfilo } from "./lib/amici.ts";
 import { internalMutation, ownerMutation, ownerQuery } from "./lib/builders.ts";
 import { cancellaFotoDelProfilo } from "./lib/foto.ts";
 import { errore } from "./lib/errors.ts";
@@ -203,6 +204,8 @@ async function invecchiaSessioniAuth(ctx: MutationCtx, email: string, ms: number
 
 /** La parte immediata dell'eliminazione; il resto lo fa `cascata`. */
 async function eliminaProfilo(ctx: MutationCtx, p: Doc<"profiles">, email: string | undefined) {
+  // gli amici restano con la loro persona, scollegata subito (DECISIONI «Amici»)
+  await cancellaAmiciDelProfilo(ctx, p._id);
   for (const a of await ctx.db.query("handleAliases").withIndex("by_profile", q => q.eq("profileId", p._id)).collect()) await ctx.db.delete(a._id);
   if (email) {
     for (const o of await ctx.db.query("devOtpOutbox").withIndex("by_email", q => q.eq("email", email)).collect()) await ctx.db.delete(o._id);

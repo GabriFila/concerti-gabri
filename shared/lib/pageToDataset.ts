@@ -57,6 +57,8 @@ export interface PaginaPubblica {
   wishlist: string[];
   /** Le foto, nell'ordine di ogni evento (assente nelle pagine di prima delle foto). */
   foto?: ({ entryId: string } & FotoEvento)[];
+  /** Le persone collegate a un profilo (assente nelle pagine di prima degli amici). */
+  amici?: { personId: string; handle: string; serate: string[] }[];
 }
 
 const def = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined)) as T;
@@ -108,5 +110,6 @@ export function pageToDataset(page: PaginaPubblica): DatasetInput {
     venueCoords: Object.fromEntries(page.venues.flatMap(v => (v.lng !== undefined && v.lat !== undefined ? [[v.name, [v.lng, v.lat] as LngLat]] : []))),
     cityCoords: Object.fromEntries(page.cities.map(c => [c.name, [c.lng, c.lat] as LngLat])),
     wishlist: page.wishlist,
+    amici: Object.fromEntries((page.amici ?? []).flatMap(a => (persone.has(a.personId) ? [[persone.get(a.personId)!, { handle: a.handle, serate: a.serate }]] : []))),
   };
 }

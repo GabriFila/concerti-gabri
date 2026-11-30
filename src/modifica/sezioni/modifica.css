@@ -623,6 +623,19 @@ dialog.mf-pannello[data-subito]{animation:none}
 .mf-nuova{margin-left:2px;padding:1px 6px;border:1px solid var(--planned-soft);border-radius:999px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mf-teal-testo)}
 
 /* ── #concerti: riquadro «Da completare», avviso dei km, barra degli strumenti ── */
+/* «Dagli amici» (Amici.tsx): come «Da completare», in teal (le proposte non sono un compito) */
+.mf-proposte{border:1px solid var(--planned-soft);background:var(--planned-faint);border-radius:var(--r-riquadro,12px);padding:14px 16px;margin-bottom:14px}
+.mf-proposte h2{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-family:var(--font-titoli,'Fraunces',Georgia,serif);font-weight:400;font-size:1.2rem;color:var(--text)}
+.mf-proposte ul{list-style:none;margin:10px 0 0;padding:0}
+.mf-proposte li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:7px 0;border-top:1px solid var(--line)}
+.mf-proposte li > :first-child{flex:1 1 200px}
+.mf-proposte-azioni{display:flex;align-items:center;gap:6px 14px}
+.mf-proposte a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* il link d'invito nel pannello di una persona: si vede una volta sola */
+.mf-invito{display:flex;flex-direction:column;gap:8px;max-width:100%}
+.mf-invito p{margin:0;max-width:60ch}
+.mf-invito-link{display:block;max-width:100%;padding:8px 10px;border:1px solid var(--line-2);border-radius:8px;font-size:.8rem;overflow-wrap:anywhere;user-select:all}
+.mf-invito-azioni{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .mf-dacompletare-testa{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mf-dacompletare-testa h2{margin:0}
 .mf-dacompletare-testa .mod-link,.mf-dacompletare-piedi .mod-link,.mf-dacompletare-ridotto .mod-link{align-self:center}

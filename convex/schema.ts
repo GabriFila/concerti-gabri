@@ -214,6 +214,25 @@ export const fields = {
     type: v.string(),
     createdAt: v.number(),
   },
+  // Amici (DECISIONI «Amici», shared/schema/tables.ts)
+  collegamenti: {
+    profileId: v.id("profiles"),
+    personId: v.id("people"),
+    amicoId: v.id("profiles"),
+    createdAt: v.number(),
+  },
+  inviti: {
+    profileId: v.id("profiles"),
+    personId: v.id("people"),
+    tokenHash: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  },
+  proposteScartate: {
+    profileId: v.id("profiles"),
+    entryId: v.id("entries"),
+    createdAt: v.number(),
+  },
   // il registro degli accessi alla vista admin (convex/admin.ts): di Gabri, non dell'utente (niente `activity`)
   adminAccessi: {
     authUserId: v.string(),
@@ -258,4 +277,14 @@ export default defineSchema({
     .index("by_expires", ["expiresAt"]),
   devOtpOutbox: defineTable(fields.devOtpOutbox).index("by_email", ["email"]),
   adminAccessi: defineTable(fields.adminAccessi).index("by_at", ["at"]),
+  collegamenti: defineTable(fields.collegamenti)
+    .index("by_profile_amico", ["profileId", "amicoId"])
+    .index("by_person", ["personId"])
+    .index("by_amico", ["amicoId"]),
+  inviti: defineTable(fields.inviti)
+    .index("by_tokenHash", ["tokenHash"])
+    .index("by_person", ["personId"])
+    .index("by_profile", ["profileId"])
+    .index("by_expires", ["expiresAt"]),
+  proposteScartate: defineTable(fields.proposteScartate).index("by_profile_entry", ["profileId", "entryId"]),
 });

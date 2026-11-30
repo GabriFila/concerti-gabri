@@ -13,6 +13,7 @@ export type TableName =
   | "departures" | "departureSecrets" | "geocodeDrafts" | "kmPairs"
   | "venues" | "cities" | "venueSearchCache"
   | "entries" | "foto" | "activity" | "chatThreads" | "devOtpOutbox"
+  | "collegamenti" | "inviti" | "proposteScartate"
   | "_storage";
 
 /** Strutturalmente identico a `GenericId<T>` di Convex. */
