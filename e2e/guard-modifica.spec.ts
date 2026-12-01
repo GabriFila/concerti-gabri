@@ -1,6 +1,7 @@
 /* ──────────────────────────────────────────────────────────────
    Il guard di /<handle>/modifica (PIANO §6, traguardo 3): il visitatore
-   anonimo e un altro utente tornano a /<handle>; il proprietario vede le
+   anonimo va ad /accedi (con `next` = la pagina) e in fondo alle pagine
+   pubbliche trova «Entra»; un altro utente torna a /<handle>; il proprietario vede le
    9 sezioni con le loro ancore, nell'ordine del contratto
    (src/modifica/sezioni.ts), una vista alla volta: senza hash Concerti.
    Il guard è solo UX: le scritture le controlla requireOwner
@@ -20,13 +21,23 @@ test.afterAll(({}, info) => {
   if (!onPreview(info.project.name)) convexRun("devtools:cleanupE2E");
 });
 
-test("visitatore anonimo: 307 dall'SSR e niente Modifica", async ({ page }) => {
+test("visitatore anonimo: 307 ad /accedi e «Entra» in fondo alle pagine", async ({ page }) => {
   const r = await http(`${START_URL}/gabrifila/modifica`);
   expect(r.status()).toBe(307);
-  expect(r.headers().location).toMatch(/\/gabrifila$/);
+  expect(r.headers().location).toMatch(/\/accedi\?next=%2Fgabrifila%2Fmodifica$/);
   await page.goto("/gabrifila/modifica");
-  await expect(page).toHaveURL(/\/gabrifila$/);
+  await expect(page).toHaveURL(/\/accedi\?next=%2Fgabrifila%2Fmodifica$/);
+  await expect(page.getByRole("heading", { name: "Entra" })).toBeVisible();
   await expect(page.locator("section#account")).toHaveCount(0);
+  // l'unico ingresso da una pagina pubblica: «Entra» in fondo, che torna lì
+  for (const [percorso, contenitore] of [["/gabrifila", ".rt-oracoloact"], ["/gabrifila/dati", ".sitefooter"]] as const) {
+    const html = await (await http(`${START_URL}${percorso}`)).text();
+    expect(html).toContain(`href="/accedi?next=${encodeURIComponent(percorso)}"`);
+    await page.goto(percorso);
+    const entra = page.locator(contenitore).getByRole("link", { name: "Entra", exact: true });
+    await expect(entra).toHaveAttribute("href", `/accedi?next=${encodeURIComponent(percorso)}`);
+    await expect(page.getByRole("button", { name: "Esci" })).toHaveCount(0);
+  }
 });
 
 test("un altro utente torna alla pagina, il proprietario vede le 9 ancore", { tag: "@sessione" }, async ({ page }) => {
@@ -61,4 +72,5 @@ test("il proprietario di gabrifila entra in /gabrifila/modifica", { tag: "@sessi
   // e "Esci" nel footer delle pagine, solo da loggati
   await page.goto("/gabrifila/dati");
   await expect(page.locator(".sitefooter").getByRole("button", { name: "Esci" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Entra", exact: true })).toHaveCount(0);
 });

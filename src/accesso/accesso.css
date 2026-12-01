@@ -128,8 +128,12 @@ html[data-tastiera] .acc-finestra{max-height:100%}
 .acc-nuova{margin:22px 0 0;font-size:.95rem;color:var(--text);font-weight:500}
 .acc-candidati .acc-btn{align-self:flex-start}
 
-/* ── "Esci" nel footer delle pagine ──────────────────────────── */
-.sitefooter .acc-footer-esci{margin-top:10px}
+/* ── "Esci" / "Entra" in fondo alle pagine (I dati e Sul palco), 44 px di bersaglio ── */
+.acc-footer-accesso{margin:0;display:flex;justify-content:center}
+.acc-footer-accesso .acc-link{display:inline-flex;align-items:center;min-height:44px;padding:0 12px}
+.sitefooter .acc-footer-accesso{margin-top:4px}
+.rt-act .acc-footer-accesso{align-self:center;margin-top:clamp(32px,11vh,104px);margin-top:clamp(32px,11svh,104px)}
+.rt-act .rt-endcredits-note + .acc-footer-accesso{margin-top:6px}
 
 /* ── modelli dell'import (ModelliImport) ─────────────────────── */
 .acc-colonne{font-size:.88rem;color:var(--muted);margin:4px 0 16px}

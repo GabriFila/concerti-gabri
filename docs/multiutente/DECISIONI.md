@@ -621,6 +621,14 @@ deroga di PIANO §1.44 («OTP di sviluppo sulla preview», sopra).
   `devOtp:latest`). I server locali dei worktree (niente Google, build non
   e2e) mostrano «L'accesso non è disponibile…»: lì si entra solo via API o
   negli e2e.
+- **Entrare da una pagina pubblica (Gabri, 2026-12-01).** In fondo a «Sul
+  palco» (sotto l'Oracolo) e a «I dati» (nel footer) chi non è entrato trova
+  «Entra», un link grigio verso `/accedi?next=<la pagina>`, al posto di
+  «Esci» per chi è entrato (`AccessoFooter`, `src/accesso/Esci.tsx`); in alto
+  non c'è posto (chat, switch e tema occupano la fila sul telefono). Un
+  anonimo su `/<handle>/modifica` riceve un 307 ad
+  `/accedi?next=/<handle>/modifica` invece di tornare a `/<handle>`; un altro
+  utente o un profilo non `active` tornano ancora alla pagina.
 - `/benvenuto`, passo 2: un'azione principale per volta. Senza partenze è
   «Aggiungi» («Salta per ora» secondario), con l'indirizzo aperto sono i
   pulsanti dell'AddressPicker, poi «Avanti» (`avantiSecondario` di

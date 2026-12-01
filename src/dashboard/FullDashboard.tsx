@@ -10,7 +10,7 @@ import { useIsOwner } from "../lib/viewer.ts";
 import { useDataset, useForma, usePlanned, useProfile, useToday } from "../profile/ProfileContext.tsx";
 import { PrimoConcerto } from "../ui/PrimoConcerto.tsx";
 import { ENT_ARTIST, ENT_PEOPLE } from "../ui/ShowAllBtn.tsx";
-import { EsciFooter } from "../accesso/Esci.tsx";
+import { AccessoFooter } from "../accesso/Esci.tsx";
 import { anyMissing, FromAlert, VicinanzaAlert, VotoAlert } from "./Alerts.tsx";
 import { ArchiveTable } from "./ArchiveTable.tsx";
 import { Months, Weekdays } from "./CalendarBars.tsx";
@@ -127,7 +127,7 @@ export function FullDashboard(){
         sezione sopra la barra fissa in basso */}
     <footer className="sitefooter">
       {credito&&<p>{credito}</p>}
-      <EsciFooter/>
+      <AccessoFooter/>
     </footer>
   </>);
 }

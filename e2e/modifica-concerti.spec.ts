@@ -192,6 +192,6 @@ test.describe("dashboard dei concerti", { tag: "@sessione" }, () => {
     // il visitatore non vede il riquadro (solo il proprietario, §1.36)
     const ospite = await (await page.context().browser()!.newContext()).newPage();
     await ospite.goto("/gabrifila/modifica");
-    await expect(ospite).toHaveURL(/\/gabrifila\/?$/);
+    await expect(ospite).toHaveURL(/\/accedi\?next=%2Fgabrifila%2Fmodifica$/);
   });
 });

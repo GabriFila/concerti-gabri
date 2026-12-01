@@ -4,6 +4,7 @@ import { voto1 } from "../../shared/lib/format.ts";
 import { labelOf } from "../../shared/lib/predicates.ts";
 import { computePortrait } from "../../shared/lib/portrait.ts";
 import { soloHttps } from "../../shared/lib/url.ts";
+import { AccessoFooter } from "../accesso/Esci.tsx";
 import { MapBoundary, MapCard } from "../dashboard/MapCard.tsx";
 import { useForma, useProfile } from "../profile/ProfileContext.tsx";
 import { PrimoConcerto } from "../ui/PrimoConcerto.tsx";
@@ -315,6 +316,7 @@ export function Ritratto({openChat,onExplore}: {openChat:(q?:string)=>void;onExp
           <button type="button" className="rt-explore" onClick={onExplore}>Vuoi i dati da nerd? Clicca qui</button>
         </div>
         {credito&&<p className="rt-endcredits-note">{credito}</p>}
+        <AccessoFooter/>
       </Act>
     </div>
   );
