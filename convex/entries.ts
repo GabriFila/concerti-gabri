@@ -16,6 +16,11 @@
    venue e partenza dal suo headliner e non ha km suoi; quando l'headliner
    cambia serata le aperture lo seguono nello stesso lotto, e quando se ne va
    restano scollegate (lib/aperture.ts).
+
+   Serata comune (DECISIONI «Serata comune»): i fatti di una serata vissuta
+   con un amico collegato (posizione, tour, ospiti, giorno, artista, nome e
+   data del festival) sono uno solo; ogni scrittura eredita quelli che
+   mancano e porta agli amici quelli che cambia (lib/serataComune.ts).
    ────────────────────────────────────────────────────────────── */
 
 import type { Doc } from "./_generated/dataModel";
@@ -35,6 +40,7 @@ import { errore } from "./lib/errors.ts";
 import { orfanaFoto } from "./lib/foto.ts";
 import { allineaAperture, apertureDi, conSerata, scollegaAperture, serataCambiata } from "./lib/aperture.ts";
 import { campiKm } from "./lib/km.ts";
+import { ereditaSerata, propagaSerata } from "./lib/serataComune.ts";
 import { creaMancanti } from "./lib/mancanti.ts";
 import { getOwned, type Owner } from "./lib/owner.ts";
 import {
@@ -56,12 +62,14 @@ function mancanoDa(e: EventoPerMancano, today: number): string[] {
 export async function inserisci(ctx: MutationCtx, owner: Owner, campi: Awaited<ReturnType<typeof campiDaInput>>, batchId?: string) {
   // un'apertura non ha km suoi: il viaggio è della serata (dell'headliner)
   const km = "aperturaDiId" in campi && campi.aperturaDiId ? {} : await campiKm(ctx, { profileId: owner.profile._id, departureId: campi.departureId, venueId: campi.venueId });
-  const doc = Object.fromEntries(
+  // una serata vissuta con un amico collegato prende i suoi fatti che mancano (lib/serataComune.ts)
+  const doc = await ereditaSerata(ctx, owner.profile._id, Object.fromEntries(
     Object.entries({ ...campi, ...km, profileId: owner.profile._id, updatedAt: Date.now() }).filter(([, x]) => x !== undefined),
-  ) as Omit<Doc<"entries">, "_id" | "_creationTime">;
+  ) as Omit<Doc<"entries">, "_id" | "_creationTime">);
   const id = await ctx.db.insert("entries", doc);
   const nuovo = await ctx.db.get(id);
   const activityId = await logActivity(ctx, owner, { op: "create", table: "entries", docId: id, batchId, summary: `aggiunto: ${etichetta(doc)}`, after: istantanea(nuovo) });
+  await propagaSerata(ctx, owner.profile, null, nuovo!);
   return { id, kmPending: !!nuovo?.kmPending, activityId };
 }
 
@@ -157,10 +165,12 @@ async function modificaEntry(ctx: MutationCtx, owner: Owner, e: Doc<"entries">, 
     for (const [k, val] of Object.entries(km)) if (val !== undefined) next[k] = val;
   }
   next.updatedAt = Date.now();
-  const { _id, _creationTime, ...doc } = next as Doc<"entries">;
+  const { _id, _creationTime, ...doc } = await ereditaSerata(ctx, owner.profile._id, next as Doc<"entries">, e);
   void _creationTime;
   await ctx.db.replace(_id, doc);
   const dopo = (await ctx.db.get(e._id))!;
+  // i fatti di una serata vissuta insieme sono uno solo: vanno anche agli amici (lib/serataComune.ts)
+  await propagaSerata(ctx, owner.profile, e, dopo);
   // un headliner che cambia serata se la porta dietro le aperture, nello stesso
   // lotto; le loro voci vengono prima, così Annulla ripristina prima lui
   let lotto = batchId;

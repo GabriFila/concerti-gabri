@@ -35,6 +35,7 @@ import { internalMutation, internalQuery, limitaAgente, ownerAction, ownerQuery 
 import { codiceDi, errore, messaggioDi } from "./lib/errors.ts";
 import { campiKm } from "./lib/km.ts";
 import { creaMancanti } from "./lib/mancanti.ts";
+import { ereditaSerata, propagaSerata } from "./lib/serataComune.ts";
 import { caricaRefs, campiDaInput, chiave, headlinerDa, tempoDi, venuePerNome } from "./lib/refs.ts";
 import { sembraIndirizzoCivico } from "../shared/lib/nomi.ts";
 
@@ -171,11 +172,14 @@ export const scriviLotto = internalMutation({
       const campi = await campiDaInput(ctx, refs, entry, owner);
       // un'apertura non ha km suoi: viaggia con il suo headliner
       const km = "aperturaDiId" in campi && campi.aperturaDiId ? {} : await campiKm(ctx, { profileId, departureId: campi.departureId, venueId: campi.venueId });
-      const doc = Object.fromEntries(
+      // la serata comune con gli amici collegati (lib/serataComune.ts), come entries.inserisci
+      const doc = await ereditaSerata(ctx, profileId, Object.fromEntries(
         Object.entries({ ...campi, ...km, profileId, updatedAt: Date.now() }).filter(([, x]) => x !== undefined),
-      ) as Omit<Doc<"entries">, "_id" | "_creationTime">;
+      ) as Omit<Doc<"entries">, "_id" | "_creationTime">);
       const id = await ctx.db.insert("entries", doc);
-      await logActivity(ctx, owner, { op: "create", table: "entries", docId: id, batchId, summary: `importato: ${etichetta(entry)}`, after: istantanea(await ctx.db.get(id)) });
+      const nuovo = (await ctx.db.get(id))!;
+      await logActivity(ctx, owner, { op: "create", table: "entries", docId: id, batchId, summary: `importato: ${etichetta(entry)}`, after: istantanea(nuovo) });
+      await propagaSerata(ctx, profile, null, nuovo);
       scritte++;
     }
     return scritte;

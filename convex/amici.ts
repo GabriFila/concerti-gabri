@@ -14,9 +14,11 @@
      tolte quelle che ho scartato. Si calcolano al volo (`proposte`), anche
      per le serate di prima del collegamento. `accettaProposta` aggiunge al
      mio archivio artista, tour, ospiti, giorno, venue e città, con me in compagnia
-     della persona che è l'amico: niente voto, posto, biglietto, partenza,
-     commento o foto, che sono di ognuno. Una volta aggiunta, la proposta
-     sparisce da sola; le modifiche successive dell'amico non arrivano.
+     della persona che è l'amico, e la posizione (lib/serataComune.ts):
+     niente voto, canzoni note, biglietto, partenza, commento o foto, che
+     sono di ognuno. Una volta aggiunta, la proposta sparisce da sola; poi
+     i fatti della serata (posizione, tour, ospiti, giorno, artista)
+     restano allineati, il resto no (DECISIONI «Serata comune»).
    - Mai fuori da qui: email, partenze, persone dell'amico (oltre a me),
      biglietti, commenti. Un amico vede solo cosa è già pubblico.
    ────────────────────────────────────────────────────────────── */
@@ -39,6 +41,7 @@ import { istantanea, logActivity } from "./lib/activity.ts";
 import { internalMutation, ownerMutation, ownerQuery } from "./lib/builders.ts";
 import { errore, parseInput } from "./lib/errors.ts";
 import { getOwned, type Owner } from "./lib/owner.ts";
+import { allineaAlCollegamento } from "./lib/serataComune.ts";
 import { caricaRefs, campiDaInput, peopleOf } from "./lib/refs.ts";
 
 /** Registrato, non annullabile (activity.ts OP_SENZA_ANNULLA). */
@@ -150,6 +153,8 @@ export const accettaInvito = ownerMutation({
     await ctx.db.insert("collegamenti", { profileId: io._id, personId: mia._id, amicoId: da._id, createdAt: ora });
     await ctx.db.insert("collegamenti", { profileId: da._id, personId: persona._id, amicoId: io._id, createdAt: ora });
     for (const i of await invitiDellaPersona(ctx, persona._id)) await ctx.db.delete(i._id);
+    // le serate vissute insieme: dove solo uno ha posizione, tour o ospiti, li prende anche l'altro (lib/serataComune.ts)
+    await allineaAlCollegamento(ctx, io, da);
     await logActivity(ctx, owner, { op: OP_COLLEGAMENTO, table: "people", docId: mia._id, summary: `collegamento: ${mia.name} è @${da.handle}` });
     await logActivity(ctx, dalSistema(da, owner), { op: OP_COLLEGAMENTO, table: "people", docId: persona._id, summary: `collegamento: ${persona.name} è @${io.handle}` });
     return { amico: pubblico(da) };

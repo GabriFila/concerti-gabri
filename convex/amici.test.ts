@@ -226,6 +226,117 @@ describe("amici: pagina pubblica", () => {
   });
 });
 
+describe("amici: serata comune", () => {
+  const vic = async (x: Awaited<ReturnType<typeof conProfilo>>, id: string) => (await x.as.query(api.entries.get, { input: { id } })) as Record<string, unknown>;
+
+  it("Aggiungi porta la posizione di A (non il voto); poi chi la cambia la cambia per tutti e due, il voto resta di ognuno", async () => {
+    const t = setup();
+    const { a, b, vasco } = await collegati(t);
+    await a.as.mutation(api.entries.update, { input: { id: vasco, patch: { vicinanza: 6 } } });
+    const { id } = await b.as.mutation(api.amici.accettaProposta, { input: { entryId: vasco } });
+    expect(await vic(b, id)).toMatchObject({ vicinanza: 6 });
+    expect(await vic(b, id)).not.toHaveProperty("voto");
+
+    // B cambia posizione e voto: ad A arriva solo la posizione
+    await b.as.mutation(api.entries.update, { input: { id, patch: { vicinanza: 4, voto: 2 } } });
+    expect(await vic(a, vasco)).toMatchObject({ vicinanza: 4, voto: 5 });
+    // nel registro di A: il sistema, a nome di B, non annullabile
+    const [voce] = (await a.as.query(api.activity.list, {})).voci;
+    expect(voce).toMatchObject({ via: "sistema", annullabile: false, tabella: "entries" });
+    expect(voce.riassunto).toContain("@utente-b");
+
+    // A annulla la sua modifica di prima? No: è stata cambiata dopo (da B)
+    // B annulla la sua: la posizione torna 6 anche da A
+    const mia = (await b.as.query(api.activity.list, {})).voci.find(v => v.tabella === "entries" && v.annullabile)!;
+    await b.as.mutation(api.activity.undo, { input: { activityId: mia.id } });
+    expect(await vic(b, id)).toMatchObject({ vicinanza: 6 });
+    expect(await vic(a, vasco)).toMatchObject({ vicinanza: 6, voto: 5 });
+
+    // tolta da uno, tolta anche all'altro (e non torna per eredità)
+    await a.as.mutation(api.entries.update, { input: { id: vasco, patch: { vicinanza: null } } });
+    expect(await vic(b, id)).not.toHaveProperty("vicinanza");
+    expect(await vic(a, vasco)).not.toHaveProperty("vicinanza");
+  });
+
+  it("nei festival per concerto; una serata senza l'altro in compagnia non si tocca", async () => {
+    const t = setup();
+    const { a, b, fest } = await collegati(t);
+    const f = (await b.as.mutation(api.amici.accettaProposta, { input: { entryId: fest } })).id;
+    const prima = (await vic(a, fest)) as { concerts: Record<string, unknown>[] };
+    await a.as.mutation(api.entries.update, {
+      input: { id: fest, patch: { concerts: prima.concerts.map((c, i) => ({ ...c, ...(i === 1 ? { vicinanza: 5 } : {}) })) } as never },
+    });
+    expect(((await vic(b, f)) as { concerts: Record<string, unknown>[] }).concerts.map(c => c.vicinanza)).toEqual([undefined, 5]);
+
+    // Verdena: A c'era con Lu, B l'aggiunge da solo → ognuno la sua posizione
+    const verdenaA = (await a.as.query(api.entries.list, {})).concerts.find(e => "artist" in e && e.artist === "Verdena")!.id;
+    const verdenaB = (await b.as.mutation(api.entries.add, { input: { kind: "concert", date: "10/10/2025", artist: "Verdena", venue: "Fabrique", city: "Milano", vicinanza: 1 } })).id;
+    await a.as.mutation(api.entries.update, { input: { id: verdenaA, patch: { vicinanza: 6 } } });
+    expect(await vic(b, verdenaB)).toMatchObject({ vicinanza: 1 });
+  });
+
+  it("tour, ospiti, giorno e artista: chi li cambia li cambia per tutti e due (la serata si sposta anche dall'altro)", async () => {
+    const t = setup();
+    const { a, b, vasco } = await collegati(t);
+    const { id } = await b.as.mutation(api.amici.accettaProposta, { input: { entryId: vasco } });
+    await b.as.mutation(api.entries.update, { input: { id, patch: { voto: 3, canzoniNote: 2 } } });
+
+    await a.as.mutation(api.entries.update, { input: { id: vasco, patch: { date: "04/06/2025", artist: "Vasco", tour: "Vasco Live 2025", ospiti: ["Ligabue"] } } });
+    expect(await vic(b, id)).toMatchObject({ date: "04/06/2025", artist: "Vasco", tour: "Vasco Live 2025", ospiti: ["Ligabue"], voto: 3, canzoniNote: 2 });
+    const [voce] = (await b.as.query(api.activity.list, {})).voci;
+    expect(voce.riassunto).toContain("artista, giorno, tour, ospiti");
+
+    // B toglie gli ospiti: spariscono anche da A; voto e canzoni note di A restano
+    await b.as.mutation(api.entries.update, { input: { id, patch: { ospiti: null } } });
+    expect(await vic(a, vasco)).not.toHaveProperty("ospiti");
+    expect(await vic(a, vasco)).toMatchObject({ voto: 5, tour: "Vasco Live 2025" });
+    expect(await vic(a, vasco)).not.toHaveProperty("canzoniNote");
+
+    // l'apertura che B ha collegato al suo Vasco segue il giorno nuovo
+    const ap = (await b.as.mutation(api.entries.add, { input: { kind: "concert", date: "04/06/2025", artist: "Fask", aperturaDi: "Vasco", venue: "Fabrique", city: "Milano" } as never })).id;
+    await a.as.mutation(api.entries.update, { input: { id: vasco, patch: { date: "05/06/2025" } } });
+    expect(await vic(b, id)).toMatchObject({ date: "05/06/2025" });
+    expect(await vic(b, ap)).toMatchObject({ date: "05/06/2025", aperturaDi: "Vasco" });
+  });
+
+  it("festival: nome e data vanno all'altro festival; un concerto che l'altro ha come singolo prende solo i suoi fatti", async () => {
+    const t = setup();
+    const { a, b, fest, unoSolo } = await collegati(t);
+    const f = (await b.as.mutation(api.amici.accettaProposta, { input: { entryId: fest } })).id;
+    const muse = (await b.as.mutation(api.amici.accettaProposta, { input: { entryId: unoSolo } })).id;
+
+    const prima = (await vic(a, fest)) as { concerts: Record<string, unknown>[] };
+    await a.as.mutation(api.entries.update, { input: { id: fest, patch: { name: "MI AMI 2025", date: "22/05/2025", concerts: prima.concerts } as never } });
+    const mioFest = (await vic(b, f)) as { name: string; date: string; concerts: Record<string, unknown>[] };
+    expect(mioFest).toMatchObject({ name: "MI AMI 2025", date: "22/05/2025" });
+    // Calcutta non ha un giorno suo: segue la data del festival; Coez tiene il 24
+    expect(mioFest.concerts.map(c => c.date)).toEqual([undefined, "24/05/2025"]);
+
+    const rir = (await vic(a, unoSolo)) as { concerts: Record<string, unknown>[] };
+    await a.as.mutation(api.entries.update, {
+      input: { id: unoSolo, patch: { name: "Rock in Roma 2025", concerts: rir.concerts.map((c, i) => (i === 0 ? { ...c, tour: "Will of the People" } : c)) } as never },
+    });
+    expect(await vic(b, muse)).toMatchObject({ kind: "concert", artist: "Muse", tour: "Will of the People", date: "01/07/2025" });
+    expect(await vic(b, muse)).not.toHaveProperty("name");
+  });
+
+  it("al collegamento: dove solo uno ha la posizione la prende l'altro; posizioni diverse restano", async () => {
+    const t = setup();
+    const { a, b, vasco, fest, invita } = await base(t);
+    await a.as.mutation(api.entries.update, { input: { id: vasco, patch: { vicinanza: 6 } } });
+    const add = (input: Record<string, unknown>) => b.as.mutation(api.entries.add, { input: { venue: "Fabrique", city: "Milano", ...input } as never });
+    const vascoB = (await add({ kind: "concert", date: "03/06/2025", artist: "Vasco Rossi" })).id;
+    const calcuttaB = (await add({ kind: "concert", date: "23/05/2025", artist: "Calcutta", vicinanza: 2 })).id;
+    const prima = (await vic(a, fest)) as { concerts: Record<string, unknown>[] };
+    await a.as.mutation(api.entries.update, { input: { id: fest, patch: { concerts: prima.concerts.map((c, i) => (i === 0 ? { ...c, vicinanza: 4 } : c)) } as never } });
+
+    await b.as.mutation(api.amici.accettaInvito, { input: { token: await invita(), nome: "Gabri R." } });
+    expect(await vic(b, vascoB)).toMatchObject({ vicinanza: 6 });
+    expect(await vic(b, calcuttaB)).toMatchObject({ vicinanza: 2 });
+    expect(((await vic(a, fest)) as { concerts: Record<string, unknown>[] }).concerts[0].vicinanza).toBe(4);
+  });
+});
+
 describe("amici: account eliminato", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());

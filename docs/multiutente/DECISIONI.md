@@ -1002,8 +1002,9 @@ restano fuori.
   propongono; di un festival vengono i soli concerti con me: con due o più
   resta festival, con uno diventa un concerto. «Aggiungi»
   (`amici.accettaProposta`) copia artista, tour, ospiti, giorno, venue e città (la
-  venue per nome, `venueOCrea`), con l'amico in compagnia; niente biglietto,
-  regalo, voto, posto, canzoni note, partenza, commento o foto. Poi si apre
+  venue per nome, `venueOCrea`), con l'amico in compagnia, e la posizione
+  (DECISIONI «Serata comune»); niente biglietto, regalo, voto, canzoni
+  note, partenza, commento o foto. Poi si apre
   il pannello del concerto nuovo per completarlo. È una scrittura normale
   (`create` su `entries`, annullabile). Le modifiche successive dell'amico
   non arrivano (nessuna sincronizzazione). «Scarta» (`amici.scartaProposte`)
@@ -1078,6 +1079,66 @@ durante il set (special guest, duetti). Facoltativi, mai «da completare».
 - Prove: `shared/lib/ospiti.test.ts`, `convex/entries.test.ts` («ospiti»),
   `shared/schema/proposta.test.ts`, `src/modifica/scheda/bozza.test.ts`,
   `shared/import.test.ts`, `src/server/oracolo/ospiti.test.ts`.
+
+## Serata comune (Gabri, 2026-12-01)
+
+Due amici collegati che sono andati insieme a un concerto hanno vissuto la
+stessa serata: i suoi **fatti** sono uno solo per tutti e due, e se uno li
+cambia cambiano per tutti. Supera, per questi campi, il «nessuna
+sincronizzazione» di «Amici».
+
+| Campo | Di chi | Perché |
+|---|---|---|
+| Posizione (`vicinanza`) | condiviso | eravate nello stesso punto |
+| Tour | condiviso | fatto dell'artista |
+| Ospiti | condiviso | chi è salito sul palco è lo stesso per tutti |
+| Giorno (anche quello di un concerto del festival) | condiviso | fatto; è anche la chiave della serata |
+| Artista | condiviso | fatto; è anche la chiave della serata |
+| Nome e data del festival | condiviso se tutti e due l'hanno come festival | chi ne ha visto un solo concerto l'ha come concerto singolo |
+| Venue e città | di ognuno, per ora | ognuno ha le sue venue col suo nome: se ne riparla quando le venue saranno condivise |
+| Voto, canzoni note | di ognuno | giudizio e conoscenza personali |
+| Compagni | di ognuno | ognuno ha le sue persone e i suoi soprannomi |
+| Concerti visti di un festival, aperture | di ognuno | uno può averne visti di più o essere arrivato dopo |
+| Biglietto (costo, regalo, regalato da, accredito) | di ognuno | ognuno ha il suo |
+| Partenza e km | di ognuno, privati | gli indirizzi non escono mai dal server |
+| Commento, foto | di ognuno | sono suoi |
+
+- **Insieme.** Profili collegati, stessa serata (giorno e artista,
+  `chiaveSerata`) e almeno uno dei due mette l'altro in compagnia
+  (`insieme`, `shared/lib/amici.ts`). Il gruppo segue i collegamenti a
+  catena (A–B e B–C: cambia A, cambiano B e C). Nei festival vale per
+  concerto.
+- **Vince l'ultima scrittura** (`convex/lib/serataComune.ts`). Ogni
+  scrittura di un concerto (`entries.inserisci` e `modificaEntry`, quindi
+  modulo, MCP, API, modifica in blocco, Tour manager, «Aggiungi» di «Dagli
+  amici»; l'import; Annulla) prima eredita posizione, tour e ospiti che
+  mancano dai compagni (`ereditaSerata`; non un campo appena tolto), poi
+  porta ai compagni i campi che ha cambiato, anche tolti (`propagaSerata`).
+  Un concerto nuovo, o che diventa «insieme» (compagni, giorno o artista
+  cambiati), porta anche quelli che ha. Giorno e artista sono la chiave
+  della serata: i compagni si cercano con quelli di prima (e con quelli
+  nuovi), così una correzione sposta la serata anche dall'altro. Un festival
+  porta nome e data agli altri festival (la data solo a chi aveva la stessa
+  di prima); un giorno uguale alla data del festival dell'altro gli toglie
+  il giorno proprio. Un'apertura dell'altro non cambia giorno (è quello del
+  suo headliner); un headliner dell'altro che cambia giorno si porta dietro
+  le aperture. Sugli altri profili scrive il sistema a nome di chi ha agito
+  («serata allineata da @handle (posizione, tour): …»), voce del registro
+  non annullabile; annullare la modifica di partenza riporta i valori di
+  prima anche agli altri. Una modifica dell'altro dopo la mia rende la mia
+  non più annullabile («modificato dopo»), come sempre.
+- **Al collegamento** (`allineaAlCollegamento`, in `amici.accettaInvito`):
+  sulle serate già vissute insieme, dove uno solo ha posizione, tour o
+  ospiti li prende anche l'altro; valori diversi restano così fino alla
+  prossima modifica di uno dei due. Scollegare non tocca niente.
+- **Nel modulo**, sotto i compagni, quando tra loro c'è una persona
+  collegata: «Con @marco posizione, tour, ospiti, giorno e artista sono gli
+  stessi: cambiarli qui li cambia anche nel suo archivio, se la serata c'è.
+  Voto, canzoni note e il resto restano tuoi.»
+- **Privacy.** Sono tutti campi già pubblici sulle due pagine: allinearli
+  non mostra niente di nuovo a nessuno.
+- Prove: `convex/amici.test.ts` («serata comune»),
+  `shared/lib/amici.test.ts` (`insieme`).
 
 ## UX di /modifica (corsia ux-modifica, 2026-10-24)
 

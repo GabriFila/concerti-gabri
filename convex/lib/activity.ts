@@ -18,6 +18,8 @@
      annulla la creazione di un headliner che ha aperture (`in_uso`), né una
      modifica che lo porterebbe fuori dalla serata delle aperture collegate
      dopo (`conflitto`).
+   - Serata comune (lib/serataComune.ts): i fatti condivisi di un concerto
+     ripristinato tornano anche sui concerti degli amici della stessa serata.
    ────────────────────────────────────────────────────────────── */
 
 import type { Doc, Id } from "../_generated/dataModel";
@@ -28,6 +30,7 @@ import { cambiaHandle } from "./handles.ts";
 import { orfanaFoto, rimappaFoto } from "./foto.ts";
 import { collegamentoDiPersona } from "./amici.ts";
 import { campiKm, cancellaSegretiPartenza, rimappaCoppie } from "./km.ts";
+import { propagaSerata } from "./serataComune.ts";
 import type { Actor, Owner } from "./owner.ts";
 import { chiave, departuresOf, giftersOf, peopleOf } from "./refs.ts";
 
@@ -234,6 +237,8 @@ export async function annulla(ctx: MutationCtx, owner: Owner, activityId: Id<"ac
     ...ordinate.filter(a => a.op === "create"),
   ];
   const create: Id<"activity">[] = [];
+  /** I concerti ripristinati (modificati o ricreati) con com'erano prima dell'annullamento. */
+  const ripristinati: [Doc<"activity">, Doc<"entries"> | null][] = [];
   for (const a of prima) {
     const table = a.table as TabellaRegistro;
     let nuova: Voce;
@@ -276,6 +281,7 @@ export async function annulla(ctx: MutationCtx, owner: Owner, activityId: Id<"ac
         delete doc.lastCorrectionAt;
       }
       const id = await ctx.db.insert(table as "entries", doc as never);
+      if (table === "entries") ripristinati.push([a, null]);
       if (table === "departures") await rimappaCoppie(ctx, a.docId as Id<"departures">, id as unknown as Id<"departures">);
       // il concerto ripristinato ha un id nuovo: le sue foto (orfane) tornano a lui
       if (table === "entries") await rimappaFoto(ctx, a.docId, id as unknown as Id<"entries">);
@@ -293,6 +299,7 @@ export async function annulla(ctx: MutationCtx, owner: Owner, activityId: Id<"ac
         if (conNome(table)) await nomeLibero(ctx, table, owner.profile._id, before[CAMPO_NOME[table]], a.docId);
         const doc = table === "entries" ? await conKm(ctx, before) : before;
         await ctx.db.replace(id, doc as never);
+        if (table === "entries") ripristinati.push([a, prec as Doc<"entries">]);
       }
       nuova = { op: "update", table, docId: a.docId, summary: `annullato: ${a.summary}`, before: istantanea(prec as Record<string, unknown>), after: istantanea((await ctx.db.get(id)) as Record<string, unknown>), batchId };
     }
@@ -305,6 +312,12 @@ export async function annulla(ctx: MutationCtx, owner: Owner, activityId: Id<"ac
     if (a.table !== "entries" || a.op === "create") continue;
     const id = ctx.db.normalizeId("entries", mappa.get(a.docId) ?? a.docId);
     if (id) await controllaAperture(ctx, id);
+  }
+  // i fatti condivisi ripristinati tornano anche agli amici della serata (lib/serataComune.ts)
+  for (const [a, prec] of ripristinati) {
+    const id = ctx.db.normalizeId("entries", mappa.get(a.docId) ?? a.docId);
+    const dopo = id ? await ctx.db.get(id) : null;
+    if (dopo) await propagaSerata(ctx, owner.profile, prec, dopo);
   }
   return create;
 }

@@ -456,8 +456,15 @@ export function useNomi() {
   const persone = useDati(api.people.list);
   const partenze = useDati(api.departures.list);
   const regali = useDati(api.gifters.list);
+  const amici = useDati(api.amici.stato);
+  /** Le persone collegate alla pagina di un amico: chiaveNome del nome → handle (DECISIONI «Serata comune»). */
+  const amiciPerNome = useMemo(() => {
+    const handle = new Map((amici.data?.persone ?? []).flatMap(a => (a.amico ? [[a.personId, a.amico.handle] as const] : [])));
+    return new Map((persone.data?.people ?? []).flatMap(p => (handle.has(p.id) ? [[chiaveNome(p.name), handle.get(p.id)!] as const] : [])));
+  }, [amici.data, persone.data]);
   return {
     persone: useMemo(() => (persone.data?.people ?? []).map(p => p.name), [persone.data]),
+    amiciPerNome,
     personeConConta: persone.data?.people ?? [],
     partenze: partenze.data?.departures ?? [],
     regali: regali.data?.gifters ?? [],

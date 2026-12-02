@@ -39,3 +39,18 @@ export function serateDi(entries: readonly EventoSerate<unknown>[]): Set<string>
   for (const e of entries) for (const c of concertiDi(e)) out.add(chiaveSerata(c.date, c.artist));
   return out;
 }
+
+/**
+ * Due concerti di due profili collegati sono la stessa serata **vissuta
+ * insieme** (DECISIONI «Serata comune») se sono la stessa serata e almeno
+ * uno dei due mette l'altro in compagnia: `personaB` è la persona con cui
+ * A indica B, `personaA` quella con cui B indica A.
+ */
+export function insieme<P>(
+  a: { date: string; artist: string; with: readonly P[] },
+  personaB: P,
+  b: { date: string; artist: string; with: readonly P[] },
+  personaA: P,
+): boolean {
+  return chiaveSerata(a.date, a.artist) === chiaveSerata(b.date, b.artist) && (a.with.includes(personaB) || b.with.includes(personaA));
+}

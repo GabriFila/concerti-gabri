@@ -281,9 +281,21 @@ function CampoVenue() {
   );
 }
 
+/**
+ * Sotto i compagni, quando tra loro c'è un amico collegato: con lui i fatti
+ * della serata sono gli stessi (DECISIONI «Serata comune»).
+ */
+function aiutoSerataComune(nomi: string[], amiciPerNome: ReadonlyMap<string, string>): string | null {
+  const amici = [...new Set(nomi.flatMap(n => amiciPerNome.get(chiaveNome(n)) ?? []))].map(h => `@${h}`);
+  if (!amici.length) return null;
+  const chi = amici.length > 1 ? `${amici.slice(0, -1).join(", ")} e ${amici.at(-1)}` : amici[0];
+  return `Con ${chi} posizione, tour, ospiti, giorno e artista sono gli stessi: cambiarli qui li cambia anche ${amici.length > 1 ? "nei loro archivi" : "nel suo archivio"}, se la serata c'è. Voto, canzoni note e il resto restano tuoi.`;
+}
+
 /** I compagni di un concerto (o di un concerto del festival), con i frequenti. */
 function CampoCompagni({ f }: { f: AnyFieldApi }) {
   const m = useModulo();
+  const comune = aiutoSerataComune((f.state.value as string[]) ?? [], m.nomi.amiciPerNome);
   return (
     <>
       <PersoneScelte
@@ -293,6 +305,7 @@ function CampoCompagni({ f }: { f: AnyFieldApi }) {
         frequenti={compagniFrequenti(m.nomi.personeConConta, (f.state.value as string[]) ?? [])}
         segno={<Segno campo={f.name} />}
       />
+      {comune && <p className="mod-hint">{comune}</p>}
       <ErroreDelServer campo={f.name} />
     </>
   );
