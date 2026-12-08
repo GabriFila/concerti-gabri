@@ -118,7 +118,7 @@ export function ArchiveTable(){
     );
   };
 
-  const cols=[["artist","Artista"],["date","Data"],["venue","Venue"],["with","Compagni"],["cost","Costo"],["voto","Voto"],["canzoniNote","Canzoni note"],["city","Città"],["km","Viaggio"],["vicinanza","Vicinanza"],["comments","Commenti"]];
+  const cols=[["artist","Artista"],["date","Data"],["tour","Tour"],["venue","Venue"],["with","Compagni"],["cost","Costo"],["voto","Voto"],["canzoniNote","Canzoni note"],["city","Città"],["km","Viaggio"],["vicinanza","Vicinanza"],["comments","Commenti"]];
   const orderNote = sort.col ? null : (searching ? "Ordinati per pertinenza" : null);
 
   // Second table: the festivals (the only multi-concert events), newest first.
@@ -142,8 +142,9 @@ export function ArchiveTable(){
           <tbody>
             {rows.map((c,i)=>{const pl=isPlanned(c);const fest=isFestival(c.ev);const ap=aperturaDi(c.ev);return (
               <tr key={i} id={ancoraSerata(c.date,c.artist)}>
-                <td className="artist">{hl(c.artist,q)}{c.tour&&<span className="ctour" title={"Tour: "+c.tour}>{hl(c.tour,q)}</span>}{!!c.ospiti?.length&&<span className="ctour cospiti" title={"Ospiti sul palco: "+c.ospiti.join(", ")}>ospiti: {hl(c.ospiti.join(", "),q)}</span>}{fest&&<span className="cfest" title={"Concerto al festival "+festName(c.ev)}>{hl(festName(c.ev),q)}</span>}{ap&&<span className="capertura" title={"Ha aperto il concerto di "+ap}>apertura di {hl(ap,q)}</span>}</td>
+                <td className="artist">{hl(c.artist,q)}{(c.ospiti||[]).map((o,j)=><span key={j} className="ctour cospiti" title={"Ospite sul palco: "+o}>{hl(o,q)}</span>)}{fest&&<span className="cfest" title={"Concerto al festival "+festName(c.ev)}>{hl(festName(c.ev),q)}</span>}{ap&&<span className="capertura" title={"Ha aperto il concerto di "+ap}>apertura di {hl(ap,q)}</span>}</td>
                 <td className="date">{pl?<span className="d-planned">{c.date}</span>:<span className="d-past">{c.date}</span>}</td>
+                <td className="tour">{c.tour?hl(c.tour,q):<span style={{color:"var(--dim)"}}>—</span>}</td>
                 <td>{hl(c.venue,q)}</td>
                 <td className="with"><Compagni c={c} amici={amici}/></td>
                 <td className="cost">{hasCost(c)?<span className="cval">{eur2(c.cost)}</span>:isCostNa(c)?<span className="cnamark" title="Biglietto pagato, prezzo non ricordato">n.d.</span>:isGift(c)?<span className="cgift" title={giftTitle(c,gifters)}><Icon name="gift" size={17}/><GifterMark id={c.giftFrom}/></span>:isAccredito(c)?<span className="cgift" title="Accredito"><Icon name="handshake" size={17}/></span>:fest?<span className="cfestmark" title={"Incluso nel biglietto di "+festName(c.ev)}>festival</span>:<span style={{color:"var(--dim)"}}>—</span>}</td>
@@ -155,7 +156,7 @@ export function ArchiveTable(){
                 <td className="comment"><CommentCell ev={c.ev} onOpen={setCommentEv}/></td>
               </tr>
             );})}
-            {rows.length===0&&<tr><td colSpan={11} style={{textAlign:"center",padding:"30px",color:"var(--muted)"}}>Nessun concerto trovato.</td></tr>}
+            {rows.length===0&&<tr><td colSpan={12} style={{textAlign:"center",padding:"30px",color:"var(--muted)"}}>Nessun concerto trovato.</td></tr>}
           </tbody>
         </table>
       </div>

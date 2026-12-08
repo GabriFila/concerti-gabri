@@ -747,6 +747,9 @@ data (facoltativo, testo breve fino a 120 caratteri).
   `tours` si aggiunge solo se i doppioni diventano un problema.
 - **Non è «da completare».** Molte date sono fuori tour: niente avviso né
   voce in `mancano`.
+- **Archivio.** Colonna **Tour** dopo Data nella tabella Concerti,
+  ordinabile, «—» se manca (dal 2026-12-08; prima era una riga sotto
+  l'artista).
 - **Card «I tour visti»** (`sec-tour`): solo l'elenco dei tour visti, dal
   più recente; vedere più date dello stesso tour è raro, e in quel caso il
   tour resta una voce con le sue date. Sparisce, con la voce del TOC,
@@ -1067,8 +1070,8 @@ durante il set (special guest, duetti). Facoltativi, mai «da completare».
   concerto di un festival); `remove` accetta `ospiti`. Il modello li mette
   solo se li dice il proprietario. Cambiare `propostaConcertoInput` rende
   scadute le schede in sospeso al deploy (accettato, come per il tour).
-- **Pagina pubblica.** Nell'Archivio, sotto l'artista, «ospiti: …» (anche
-  nella ricerca). Card **«Gli ospiti sul palco»** (`sec-ospiti`,
+- **Pagina pubblica.** Nell'Archivio, sotto l'artista, un ospite per riga
+  senza prefisso, nello stile tenue del vecchio tour (anche nella ricerca). Card **«Gli ospiti sul palco»** (`sec-ospiti`,
   `src/dashboard/OspitiCard.tsx`): ogni ospite una voce, dal più recente,
   con le serate in cui è salito e sul palco di chi; sparisce, con la voce
   del TOC, quando nei filtri attivi nessun concerto ha ospiti. Un layout

@@ -2,7 +2,7 @@
    Gli ospiti (DECISIONI «Ospiti»), su un concerto di prova di gabrifila:
    - /modifica: nel pannello del concerto il campo «Ospiti» aggiunge e
      toglie chip (Invio o «Aggiungi»); il salvataggio li scrive;
-   - pagina pubblica: «ospiti: …» sotto l'artista nell'archivio (anche
+   - pagina pubblica: gli ospiti sotto l'artista nell'archivio, uno per riga (anche
      cercando l'ospite) e la card «Gli ospiti sul palco» (sec-ospiti) con
      il palco di chi.
    Schermate in e2e-shots/ospiti/. Alla fine gabrifila torna com'era.
@@ -71,7 +71,7 @@ test.describe("ospiti", { tag: "@sessione" }, () => {
     const archivio = page.locator("#sec-archivio");
     await archivio.getByRole("textbox", { name: "Cerca" }).fill("Daniela Pes");
     const r = archivio.locator("tbody tr").filter({ hasText: PROVA });
-    await expect(r.locator("td.artist .cospiti")).toHaveText("ospiti: Iosonouncane, Daniela Pes");
+    await expect(r.locator("td.artist .cospiti")).toHaveText(["Iosonouncane", "Daniela Pes"]);
     await r.screenshot({ path: `${SHOTS}/2-archivio.png` });
 
     const card = page.locator("#sec-ospiti");
