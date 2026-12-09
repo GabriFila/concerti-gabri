@@ -2,8 +2,8 @@
    Le aperture (DECISIONI «Aperture»), sul seed di gabrifila: Temper City e
    Angelica Bove aprono Lewis Capaldi (17/06/2026, Fiera Milano Live).
 
-   - Pagina pubblica: nell'archivio la chip «apertura di Lewis Capaldi»
-     sotto l'artista, il costo della riga e in Viaggio il «—» smorzato;
+   - Pagina pubblica: nell'archivio «apertura di Lewis Capaldi» sotto la
+     data, il costo della riga e in Viaggio il «—» smorzato;
      «Dove torno più spesso» conta la serata una volta (Fiera Milano Live
      non arriva alle 3 visite); il filtro «Includi aperture», attivo di
      default, spento toglie le aperture.
@@ -33,7 +33,7 @@ test.describe("aperture sulla pagina pubblica", () => {
     const archivio = page.locator("#sec-archivio");
     await archivio.getByRole("textbox", { name: "Cerca" }).fill("Temper City");
     const riga = archivio.locator("tbody tr").filter({ hasText: "Temper City" }).first();
-    await expect(riga.locator("td.artist .capertura")).toHaveText("apertura di Lewis Capaldi");
+    await expect(riga.locator("td.date .capertura")).toHaveText("apertura di Lewis Capaldi");
     // il biglietto resta della riga (0 €); il viaggio è della serata dell'headliner
     await expect(riga.locator("td.cost")).toContainText("0");
     await expect(riga.locator("td.km .caperturamark")).toHaveText("—");

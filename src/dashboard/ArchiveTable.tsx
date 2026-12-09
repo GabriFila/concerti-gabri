@@ -35,7 +35,8 @@ const nessunKm=(ev:Entry)=>ev.kmPending
   : <span style={{color:"var(--dim)"}}>—</span>;
 
 /* L'headliner di un'apertura (il nome, anche se i filtri lo lasciano fuori): la
-   chip «apertura di …» sotto l'artista, come quella del festival. */
+   nota «apertura di …» sotto la data, perché dice di che serata si tratta, non
+   chi era sul palco. */
 const aperturaDi=(ev:Entry)=>isFestival(ev)?"":(ev.aperturaDi??"");
 
 /* I compagni di un concerto. Uno collegato a un profilo (DECISIONI «Amici») è
@@ -142,8 +143,8 @@ export function ArchiveTable(){
           <tbody>
             {rows.map((c,i)=>{const pl=isPlanned(c);const fest=isFestival(c.ev);const ap=aperturaDi(c.ev);return (
               <tr key={i} id={ancoraSerata(c.date,c.artist)}>
-                <td className="artist">{hl(c.artist,q)}{(c.ospiti||[]).map((o,j)=><span key={j} className="ctour cospiti" title={"Ospite sul palco: "+o}>{hl(o,q)}</span>)}{fest&&<span className="cfest" title={"Concerto al festival "+festName(c.ev)}>{hl(festName(c.ev),q)}</span>}{ap&&<span className="capertura" title={"Ha aperto il concerto di "+ap}>apertura di {hl(ap,q)}</span>}</td>
-                <td className="date">{pl?<span className="d-planned">{c.date}</span>:<span className="d-past">{c.date}</span>}</td>
+                <td className="artist">{hl(c.artist,q)}{(c.ospiti||[]).map((o,j)=><span key={j} className="ctour cospiti" title={"Ospite sul palco: "+o}>{hl(o,q)}</span>)}{fest&&<span className="cfest" title={"Concerto al festival "+festName(c.ev)}>{hl(festName(c.ev),q)}</span>}</td>
+                <td className="date">{pl?<span className="d-planned">{c.date}</span>:<span className="d-past">{c.date}</span>}{ap&&<span className="capertura" title={"Ha aperto il concerto di "+ap}>apertura di {hl(ap,q)}</span>}</td>
                 <td className="tour">{c.tour?hl(c.tour,q):<span style={{color:"var(--dim)"}}>—</span>}</td>
                 <td>{hl(c.venue,q)}</td>
                 <td className="with"><Compagni c={c} amici={amici}/></td>
